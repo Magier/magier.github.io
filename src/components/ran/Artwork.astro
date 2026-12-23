@@ -1,0 +1,14 @@
+---
+const alt = "A robot defender looks through binoculars over a clear, mapped valley, while a hooded figure reads a map inside dense fog that hides a path to a distant fortress.";
+---
+<div class="fog-artwork">
+  <img class="dark-art" src="/images/fog-of-war/fog-dark.png" width="1774" height="887" alt={alt} fetchpriority="high" />
+  <img class="light-art" src="/images/fog-of-war/fog-light.png" width="1774" height="887" alt={alt} />
+</div>
+<style>
+  .fog-artwork { margin:24px 0 32px; }
+  img { display:block; width:100%; height:auto; border-radius:10px; }
+  .light-art { display:none; }
+  :global(html[data-mode="light"]) .dark-art { display:none; }
+  :global(html[data-mode="light"]) .light-art { display:block; }
+</style>

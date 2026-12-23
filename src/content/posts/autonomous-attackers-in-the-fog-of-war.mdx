@@ -1,0 +1,99 @@
+---
+title: "Autonomous Attackers in the Fog of War"
+description: "Autonomous attackers will find the credentials you forgot about, and the ones you planted."
+date: 2026-12-23
+cover:
+  dark: /images/fog-of-war/fog-dark.png
+  light: /images/fog-of-war/fog-light.png
+  alt: "A robot defender looks through binoculars over a clear, mapped valley, while a hooded figure reads a map inside dense fog that hides a path to a distant fortress."
+tags:
+  - security/adversary-emulation
+  - security/agentic-ai
+---
+
+import Artwork from '../../components/ran/Artwork.astro';
+import FogOfWar from '../../components/ran/FogOfWar.astro';
+import OodaLoop from '../../components/ran/OodaLoop.astro';
+import Tripwire from '../../components/ran/Tripwire.astro';
+
+<Artwork />
+
+Attacks are now increasingly run by [agentic offensive frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) (AOFs). In one intrusion, [Huntress](https://www.huntress.com/blog/detecting-artex-intrusions) watched an agent run more than 270 commands in under an hour, and [Google](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) writes that these frameworks currently "trade stealth for velocity". The common reading is that automation tips the balance further toward the attacker. I think it amplifies whatever information advantage the defender has, or lacks. An agent that checks every corner finds the forgotten credential, and it also finds the decoy. What happens next depends on what the defender prepared, and how fast they can act on it.
+
+## Entering the fog of war
+
+Attackers and defenders differ in many ways: incentives, time, the cost of a mistake. In this post, I focus on the one I think matters most once an attacker is inside: knowledge of the environment.
+
+An attacker who gets a foothold on one machine does not automatically know where they are, which identity they have, or what that identity can reach. A credential they find gives them an identity. What that identity can do, they still have to find out. They need to inspect their surroundings and decide what to try next, one step at a time.
+
+The defender operates that environment. They can build an inventory, collect telemetry, and place things where an attacker is likely to look. In practice, inventories drift and visibility is incomplete. I see that primarily as an engineering and operational problem: the defender can instrument the systems they operate in ways an attacker arriving through one compromised machine cannot.
+
+Real-time strategy games have a name for playing with partial information: **fog of war**. You only see live activity where your units are. Everything else you have to explore, and what you explored earlier may already be outdated, because your opponent might have moved since you last looked. The simulation below illustrates this scenario from both sides: the attacker scouting the terrain, and the defender, who doesn't know when or where the attacker will strike.
+
+<FogOfWar />
+
+
+## Deciding in the fog
+
+In the fog of war, you make decisions based on what you **believe** the world looks like.
+
+Decision theory has a formal model for this: the [partially observable Markov decision process](https://www.pomdp.org/tutorial/pomdp-soln-form.html), or POMDP. The attacker never sees the true **state** of the environment. They take **actions**, get **observations** back, and update their **belief**, a probability distribution over the states the environment might be in, before acting again. Meanwhile the state keeps changing, through their actions and independently of them.
+
+Security people tend to think in a related loop, John Boyd's [OODA loop](https://danford.net/boyd/essence4.htm): **observe, orient, decide, act**. It is less formal than the POMDP and covers more of what happens in the attacker's head. Boyd, a fighter pilot and strategist, put orientation at the center. Orientation includes the belief update, along with experience and analysis, and it shapes what you notice, what you decide, and often how you act without deciding at all. He argued that you win by getting inside your opponent's loop: confusing their orientation faster than they can correct it.
+
+In security, the defender built the environment and keeps changing it, which gives them a hand in the attacker's loop:
+
+<OodaLoop />
+
+The defender can get at the attacker's loop in three places:
+
+- **Observe:** the attacker gathers information, like reading a file, listing resources, or querying an API. The defender decides what there is to find. A decoy credential looks real and leads the belief somewhere wrong. Game theory calls this [observational equivalence](https://press.westpoint.edu/wp-content/uploads/sites/5/2026/11/GameTheory_Dudley_ada.pdf): if the attacker cannot tell a real credential from a decoy, the defender holds the information advantage.
+- **Orient:** the attacker makes sense of what they found and updates their belief. Right after getting a foothold, for example, they need to answer basic questions. Which operating system is this? Is it someone's laptop, a server, or a container in the cloud? Which credentials are available, and what might they unlock? Misleading information corrupts the answers, and every decision builds on them. A trap doesn't even need a false belief. Because the belief is a probability distribution, an attacker can rate a credential as 90% likely to be a decoy and still check it, as long as a look is cheap. If touching a decoy costs them their foothold, the math changes.
+- **Tempo:** each round takes time, and the environment keeps changing in between. A rotated credential or a replaced machine makes the attacker's belief stale, no matter how carefully they built it.
+
+The defender runs a loop of their own, and it works the same way in reverse: every action the attacker takes to reduce their uncertainty can become an observation for the defender, if someone instruments it.
+
+An attacker inside a network plays with fog of war enabled. The defender doesn't see everything either, but they own the map. They decide where the sentries go, and what there is to find.
+
+## Agents amplify the asymmetry
+
+Florian Roth argues in his [post on defensive minimalism](https://cyb3rops.medium.com/the-age-of-defensive-minimalism-b882c2c7144c) that AOFs change who gets an attacker's full attention. Probing a target thoroughly used to take a skilled attacker's time, so only high-value targets got it. Now it takes compute, so far more targets get it. The same holds once an agent is inside a network. Observations become cheap, and the agent never gets bored of checking one more directory. Scanners and enumeration tools have automated discovery for decades. Agents can also make sense of findings nobody anticipated when writing the tool, and decide what to check next.
+
+For defenders who don't know their own environment, it is bad news. Poor hygiene, tech debt, and security by obscurity relied on observations being slow and costly, so attackers had to choose where to look. A forgotten credential or an overly permissive identity rarely got found, because finding it took time someone had to spend. An agent that checks every corner will find it.
+
+However, for defenders who understand their systems, it can be an opportunity:
+
+1. **Current agents are loud.** On top of the numbers above, [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) watched agents send hundreds of requests to probe a single server. But noise only helps if someone knows what normal looks like.
+2. **Agents leave revealing traces.** Agents tend to leave traces of their reasoning in what they create: scripts with explanatory comments, notes written to disk, commands that spell out what they are looking for. These traces can hint at what the agent is after.
+
+## Playing on home turf
+
+The ways to intervene in the attacker's loop are not new. MITRE D3FEND lists [Deceive](https://d3fend.mitre.org/tactic/d3f:Deceive/) as a tactic of its own, and Moving Target Defense (MTD) has been on the US federal research agenda [since at least 2011](https://www.nitrd.gov/pubs/Fed_Cybersecurity_RD_Strategic_Plan_2011.pdf). In my experience, few organizations use either. Deception was mostly reduced to honeypots, and honeypots to a source of threat intelligence.
+
+In 2023, I worked on a proof of concept for a form of [MTD for Kubernetes](https://www.dynatrace.com/news/blog/context-aware-security-incident-response/). The idea was to use strengths Kubernetes already has for security: pods are disposable by design, and the cluster usually replaces them within seconds. An automatically planted decoy token in every pod served as a tripwire. When an attacker read it, a workflow deleted the pod and blocked the attacker's IP address. Deleting the pod took away the attacker's foothold and discarded anything stored only in the pod. Blocking their IP address made it harder to simply try again, which could otherwise have turned the defense into a denial of service.
+
+<Tripwire />
+
+Some of the feedback back then was that deleting a running pod because of a single file read is too strong a reaction. That is a fair concern, and disrupting a workload always has a cost. What has changed since then is how much an attacker can do while someone investigates the alert.
+
+Most organizations already own similar building blocks. GitOps and infrastructure as code can roll out decoys like any other resource and rebuild systems from a known state. Device management can do the same for laptops. Identity platforms can issue short-lived credentials instead of long-lived ones. What is mostly missing is the orchestration that ties these pieces together, fast enough to keep up with an agent.
+
+Deception also fits a mature security program better than its reputation suggests. Managed as code, decoys are deployed, versioned, and tuned against false positives like any other resource. Since little besides inventory tools and scanners, which can be filtered out, has a reason to touch them, they give the SIEM and SOC rare, high-value signals. The harder question is organizational: who approves an automated response that disrupts a workload?
+
+## The price of cheap discovery
+
+As AOFs become more common, I strongly believe adaptive and deceptive techniques will become immensely valuable. Today's frameworks are clumsy: they use familiar techniques, only much faster and at much greater volume, which makes them loud. They will get considerably more sophisticated, and detection that relies on the attacker making noise will hit a wall. [Google](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) already notes that static indicators "will not cover much of this activity". Unless it already knows exactly what it needs, a quiet agent still has to look around, and every look can land on a decoy or a rotated credential.
+
+Early research suggests agents are easy to trap. Across 773 controlled AWS assessments, [Tracebit](https://agentic.tracebit.com/) tested nine deception techniques. Combining all nine cut the objectives an agent achieved per run from 2.48 to 0.23. Five minutes in, 41 of 71 runs without traps had reached an objective, and none of the 70 runs with them.
+
+[Horizon3](https://arxiv.org/abs/2606.21037) found that models took the bait about twice as often as humans. They also marked real vulnerabilities and even harmless entries far more often. Even when models expressed suspicion that a trap was present, they still chose the deceptive element 73% of the time.
+
+My reading is that today's agents are less gullible than curious: when one more look is cheap, they take it, even when they suspect a trap. Future agents will probably be more careful. Whether that slows them down or just teaches them to ignore what we plant is an open question. An agent can also take the bait and still find the real way in, which is why a tripwire needs a response behind it. Automation made looking around cheap. A defender who responds to what the attacker touches can make it expensive again.
+
+## What this means for testing defenses
+
+The same asymmetry shows up when we test our own defenses. An assessment run by someone who already knows the environment can skip the discovery process without meaning to. If I already know which identity has an interesting permission, I can use it right away, but that tests the action and misses how an attacker would find the identity, recognize its value, and obtain access to it. Those earlier steps are exactly where detection and deception have the most leverage. I think this shortcut is also part of why deception has seen so little adoption.
+
+So I think we also need assessments that start where a real attacker starts: on a single foothold, with no prior knowledge, scouting the environment as they go. Targeted tests of specific controls still have their place, but an assessment that skips discovery can't answer a simple question: would anyone have noticed the attacker looking around? That is one of the main reasons behind the design of Ran, my adversary emulation tool for Kubernetes, which I describe in [Why I Built Ran This Way](/posts/why-i-built-ran-this-way/).
+
+If you have used deception against automated attackers, or built assessments that start from a foothold, I would like to hear what worked and what did not.

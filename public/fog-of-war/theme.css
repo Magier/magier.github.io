@@ -1,0 +1,90 @@
+/* Theme overrides for the simulation's controls. Loaded after the bundle CSS.
+   Variables are filled in from the blog by theme.js; these defaults match the dark indigo palette.
+   The map itself (WebGL) keeps its own colours. */
+:root {
+  --bg: #171922; --surface: #252936; --fg: #e5e2da; --accent: #899de2;
+  --secondary: #c18e79; --muted: #aaaab7; --line: #3d4253;
+  --attacker: #c18e79;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--fg);
+}
+:root[data-mode="light"] { color-scheme: light; --attacker: #a5634c; }
+
+body, .embed body { background: var(--bg); }
+.kicker, .phase { color: var(--accent); }
+
+button, select { color: var(--fg); background: var(--surface); border-color: var(--line); }
+button:hover, select:hover { background: color-mix(in srgb, var(--surface) 82%, var(--fg)); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--accent); }
+input[type=checkbox], #timeline { accent-color: var(--accent); }
+
+.view { border-color: var(--line); background: color-mix(in srgb, var(--surface) 45%, var(--bg)); }
+.view-heading { border-bottom-color: var(--line); }
+.view-foot { border-top-color: var(--line); }
+.view-stat, .view-foot { color: var(--muted); }
+.view-foot strong { color: var(--fg); }
+.viewport { background: var(--bg); }
+.blue { background: var(--accent); }
+.red { background: var(--attacker); }
+
+.legend { color: color-mix(in srgb, var(--fg) 80%, var(--bg)); }
+.swatch { border-color: var(--muted); }
+
+.transport { background: var(--surface); border-color: var(--line); }
+.event-label h2 { color: var(--fg); }
+.event-label p, .loop, .tick { color: var(--muted); }
+.clock span { color: var(--muted); }
+.tick:before { background: var(--muted); }
+/* The bundle highlights the active tick with an inline #899de2 */
+.tick[style*="137, 157, 226"] { color: var(--accent) !important; }
+
+.play { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.play:hover { background: color-mix(in srgb, var(--accent) 82%, var(--fg)); }
+
+footer, footer span { color: var(--muted); }
+
+.annotation-layer { --callout-accent: var(--accent); }
+.annotation-layer.att { --callout-accent: var(--attacker); }
+.callout-line { box-shadow: 0 0 2px var(--bg); }
+.callout-point { background: color-mix(in srgb, var(--bg) 79%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg) 50%, transparent); }
+.callout-label { color: var(--fg); background: color-mix(in srgb, var(--bg) 93%, transparent); border-color: var(--line); border-left-color: var(--callout-accent); }
+.callout-label span { color: var(--fg); }
+
+/* ---- Compact player bar (replaces the original transport panel and legend) ---- */
+.legend { display: none; }
+.transport { margin-top: 10px; padding: 10px 14px 8px; border-radius: 6px; }
+.event-label { display: block; }
+.event-label .phase { display: inline; font-size: 10px; }
+.event-label h2 { display: inline; font-size: 14px; margin: 0 0 0 8px; }
+.event-label p { font-size: 12.5px; line-height: 1.45; margin: 3px 0 0; }
+
+.scrub { position: relative; padding: 8px 0 10px; }
+#ticks { position: absolute; left: 0; right: 0; top: 24px; height: 0; }
+#ticks .tick {
+  top: 0 !important; width: 10px; height: 8px; padding: 0;
+  font-size: 0; transform: translate(-50%) !important; cursor: pointer;
+}
+#ticks .tick:before { top: 0; left: 50%; height: 6px; background: currentColor; }
+/* Step name on hover */
+#ticks .tick:hover:after, #ticks .tick:focus-visible:after {
+  content: attr(aria-label); position: absolute; top: 10px; left: 50%; transform: translate(-50%);
+  font-size: 11px; white-space: nowrap; padding: 2px 6px; border-radius: 3px;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); z-index: 3;
+}
+#ticks .tick:first-child:hover:after { left: 0; transform: none; }
+#ticks .tick:last-child:hover:after { left: auto; right: 0; transform: none; }
+
+.controls { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.play-controls, .options { display: flex; align-items: center; gap: 6px; }
+.options { gap: 12px; font-size: 12px; color: var(--muted); }
+.options label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.transport button, .transport select { font-size: 12px; padding: 4px 9px; border-radius: 4px; }
+.transport .play { min-width: 74px; padding: 4px 10px; font-weight: 600; }
+.clock { font-size: 12px; margin-left: 6px; }
+.clock span { font-size: 11px; }
+
+@media (max-width: 520px) {
+  .event-label h2 { display: block; margin: 2px 0 0; }
+  .options { gap: 10px; }
+}

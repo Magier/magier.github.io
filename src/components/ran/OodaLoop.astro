@@ -1,0 +1,120 @@
+---
+// The attacker's OODA loop, simplified from Boyd's 1995 sketch: orientation at the centre,
+// implicit guidance from Orient to Observe and Act, feedback through the environment.
+// The defender's levers are marked in the accent colour.
+const levers = [
+  'What there is to find: decoys enter through observation.',
+  'Misleading information corrupts orientation.',
+  'Tempo: rotation and replacement make the belief stale.',
+];
+---
+<figure class="ooda">
+  <svg class="wide" viewBox="0 0 760 340" role="img" aria-label="The attacker's OODA loop after Boyd, with orientation at the centre and the defender's three levers: what the attacker observes, misleading information, and tempo.">
+    <defs>
+      <marker id="oo-att" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h-att" d="M0 0L10 5L0 10z" /></marker>
+    </defs>
+    <text class="title" x="30" y="24">THE ATTACKER'S LOOP, AFTER BOYD</text>
+    <text class="key" x="740" y="24" text-anchor="end">● defender's levers</text>
+
+    <path class="flow" d="M154 168 L194 168" marker-end="url(#oo-att)" />
+    <path class="flow" d="M424 168 L464 168" marker-end="url(#oo-att)" />
+    <path class="flow" d="M584 168 L624 168" marker-end="url(#oo-att)" />
+    <path class="flow thin" d="M370 242 C 400 280, 660 280, 682 202" marker-end="url(#oo-att)" />
+    <path class="flow thin" d="M250 94 C 230 54, 100 62, 92 134" marker-end="url(#oo-att)" />
+    <path class="flow env" d="M700 200 L700 304 Q700 314 690 314 L100 314 Q90 314 90 304 L90 204" marker-end="url(#oo-att)" />
+    <text class="elabel" x="540" y="292" text-anchor="middle">implicit guidance</text>
+    <text class="elabel" x="160" y="58" text-anchor="middle">implicit guidance</text>
+    <text class="elabel" x="395" y="334" text-anchor="middle">feedback through the environment</text>
+
+    <g class="box"><rect x="30" y="140" width="120" height="56" rx="8" /><text class="name" x="90" y="173" text-anchor="middle">Observe</text></g>
+    <g class="box orient">
+      <rect x="200" y="98" width="220" height="140" rx="10" />
+      <text class="name" x="310" y="128" text-anchor="middle">Orient</text>
+      <text class="inner" x="310" y="158" text-anchor="middle">previous experience</text>
+      <text class="inner" x="310" y="178" text-anchor="middle">new information</text>
+      <text class="inner" x="310" y="198" text-anchor="middle">analysis &amp; synthesis</text>
+      <text class="inner em" x="310" y="222" text-anchor="middle">incl. the belief</text>
+    </g>
+    <g class="box"><rect x="470" y="140" width="110" height="56" rx="8" /><text class="name" x="525" y="173" text-anchor="middle">Decide</text></g>
+    <g class="box"><rect x="630" y="140" width="110" height="56" rx="8" /><text class="name" x="685" y="173" text-anchor="middle">Act</text></g>
+
+    <g class="lever"><circle cx="150" cy="314" r="11" /><text class="n" x="150" y="318" text-anchor="middle">1</text></g>
+    <text class="llabel" x="166" y="302">what there is to find</text>
+    <g class="lever"><circle cx="420" cy="98" r="11" /><text class="n" x="420" y="102" text-anchor="middle">2</text></g>
+    <text class="llabel" x="436" y="102">misleading information</text>
+    <g class="lever"><circle cx="600" cy="314" r="11" /><text class="n" x="600" y="318" text-anchor="middle">3</text></g>
+    <text class="llabel" x="616" y="302">tempo</text>
+  </svg>
+
+  <svg class="narrow" viewBox="0 0 360 500" role="img" aria-label="The attacker's OODA loop after Boyd, with the defender's three levers.">
+    <defs>
+      <marker id="oo-att-n" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="h-att" d="M0 0L10 5L0 10z" /></marker>
+    </defs>
+    <text class="title" x="14" y="18">THE ATTACKER'S LOOP, AFTER BOYD</text>
+    <path class="flow" d="M180 100 L180 128" marker-end="url(#oo-att-n)" />
+    <path class="flow" d="M180 268 L180 296" marker-end="url(#oo-att-n)" />
+    <path class="flow" d="M180 352 L180 380" marker-end="url(#oo-att-n)" />
+    <path class="flow thin" d="M76 240 C 34 300, 50 410, 104 414" marker-end="url(#oo-att-n)" />
+    <path class="flow thin" d="M76 150 C 34 120, 50 74, 104 72" marker-end="url(#oo-att-n)" />
+    <path class="flow env" d="M256 414 L320 414 Q332 414 332 402 L332 84 Q332 72 320 72 L262 72" marker-end="url(#oo-att-n)" />
+    <text class="elabel" x="22" y="330">implicit</text>
+    <text class="elabel" x="22" y="112">implicit</text>
+    <text class="elabel" x="180" y="466" text-anchor="middle">feedback through the environment</text>
+
+    <g class="box"><rect x="110" y="44" width="140" height="56" rx="8" /><text class="name" x="180" y="77" text-anchor="middle">Observe</text></g>
+    <g class="box orient">
+      <rect x="70" y="134" width="220" height="130" rx="10" />
+      <text class="name" x="180" y="162" text-anchor="middle">Orient</text>
+      <text class="inner" x="180" y="188" text-anchor="middle">previous experience</text>
+      <text class="inner" x="180" y="206" text-anchor="middle">new information</text>
+      <text class="inner" x="180" y="224" text-anchor="middle">analysis &amp; synthesis</text>
+      <text class="inner em" x="180" y="248" text-anchor="middle">incl. the belief</text>
+    </g>
+    <g class="box"><rect x="110" y="300" width="140" height="50" rx="8" /><text class="name" x="180" y="330" text-anchor="middle">Decide</text></g>
+    <g class="box"><rect x="110" y="386" width="140" height="56" rx="8" /><text class="name" x="180" y="419" text-anchor="middle">Act</text></g>
+
+    <g class="lever"><circle cx="332" cy="130" r="11" /><text class="n" x="332" y="134" text-anchor="middle">1</text></g>
+    <g class="lever"><circle cx="290" cy="134" r="11" /><text class="n" x="290" y="138" text-anchor="middle">2</text></g>
+    <g class="lever"><circle cx="332" cy="300" r="11" /><text class="n" x="332" y="304" text-anchor="middle">3</text></g>
+  </svg>
+
+  <ol class="levers">
+    {levers.map((l, i) => <li><span class="num">{i + 1}</span>{l}</li>)}
+  </ol>
+</figure>
+
+<style>
+  .ooda { --attacker: #c18e79; margin: 32px 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  :global(html[data-mode="light"]) .ooda { --attacker: #a5634c; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .narrow { display: none; max-width: 400px; margin: 0 auto; }
+
+  .box rect { fill: var(--bg); stroke: var(--attacker); stroke-width: 1.5; }
+  .box.orient rect { stroke-width: 2.2; }
+  .name { fill: var(--fg); font-size: 15px; font-weight: 600; }
+  .inner { fill: var(--muted); font-size: 12px; }
+  .inner.em { fill: var(--fg); font-style: italic; }
+
+  .flow { fill: none; stroke: var(--attacker); stroke-width: 1.7; opacity: .8; }
+  .flow.thin { stroke-dasharray: 5 4; opacity: .65; }
+  .flow.env { opacity: .55; }
+  .h-att { fill: var(--attacker); }
+  .elabel { fill: var(--muted); font-size: 11px; font-style: italic; }
+  .title { fill: var(--muted); font-size: 11px; letter-spacing: .08em; font-weight: 600; }
+  .key { fill: var(--accent); font-size: 12px; font-weight: 600; }
+
+  .lever circle { fill: var(--accent); }
+  .lever .n { fill: var(--bg); font-size: 12px; font-weight: 700; }
+  .llabel { fill: var(--accent); font-size: 12.5px; font-weight: 600; }
+
+  .levers { display: none; list-style: none; margin: 16px 0 0; padding: 0; gap: 6px; }
+  .levers li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .num { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .ooda { padding: 16px; }
+    .wide { display: none; }
+    .narrow { display: block; }
+    .levers { display: grid; }
+  }
+</style>

@@ -1,0 +1,168 @@
+---
+// The 2023 Kubernetes tripwire as one scene: every component appears once, in place,
+// labelled by what it does first and by its Kubernetes name second.
+// Icons: Kubernetes icon set (Apache-2.0 / CC-BY-4.0), Kyverno and Tetragon project logos.
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const icon = (name: string) => `${base}images/fog-of-war/icons/${name}.svg`;
+const S = 56; // icon size
+
+type Pos = 'below' | 'right' | 'left' | 'below-right';
+type Node = { kind: string; x: number; y: number; name: string; sub: string; label: Pos };
+type Edge = { d: string; style?: 'att' | 'watch'; n?: number; bx?: number; by?: number; text?: string; tx?: number; ty?: number; anchor?: string };
+type Layout = { cls: string; vb: string; nodes: Node[]; edges: Edge[] };
+
+const wide: Layout = {
+  cls: 'wide',
+  vb: '40 90 760 300',
+  nodes: [
+    { kind: 'kyverno', x: 250, y: 330, name: 'Plants decoys', sub: 'Kyverno policy', label: 'left' },
+    { kind: 'attacker', x: 60, y: 200, name: 'Attacker', sub: 'remote', label: 'below' },
+    { kind: 'netpol', x: 230, y: 200, name: 'Firewall rule', sub: 'NetworkPolicy', label: 'below' },
+    { kind: 'pod', x: 400, y: 200, name: 'App container', sub: 'pod with decoy token', label: 'below-right' },
+    { kind: 'tetragon', x: 400, y: 320, name: 'Kernel sensor', sub: 'Tetragon (eBPF)', label: 'below' },
+    { kind: 'workflow', x: 640, y: 200, name: 'Response', sub: 'workflow', label: 'right' },
+  ],
+  edges: [
+    { d: 'M278 308 L368 228', n: 1, bx: 323, by: 268, text: 'plants decoy', tx: 312, ty: 284, anchor: 'end' },
+    { d: 'M92 200 L362 200', style: 'att', n: 2, bx: 310, by: 200, text: 'reads decoy', tx: 310, ty: 180, anchor: 'middle' },
+    { d: 'M400 236 L400 284', style: 'watch' },
+    { d: 'M432 320 C 560 320, 640 300, 640 238', n: 3, bx: 580, by: 312, text: 'alerts', tx: 580, ty: 342, anchor: 'middle' },
+    { d: 'M606 200 L440 200', n: 4, bx: 523, by: 200, text: 'replaces container', tx: 523, ty: 182, anchor: 'middle' },
+    { d: 'M640 164 C 640 108, 230 108, 230 162', n: 5, bx: 294, by: 135, text: 'blocks attacker IP', tx: 435, ty: 112, anchor: 'middle' },
+  ],
+};
+
+const narrow: Layout = {
+  cls: 'narrow',
+  vb: '0 0 360 480',
+  nodes: [
+    { kind: 'attacker', x: 180, y: 40, name: 'Attacker', sub: 'remote', label: 'right' },
+    { kind: 'netpol', x: 180, y: 150, name: 'Firewall rule', sub: 'NetworkPolicy', label: 'left' },
+    { kind: 'kyverno', x: 50, y: 270, name: 'Plants decoys', sub: 'Kyverno', label: 'below' },
+    { kind: 'pod', x: 180, y: 270, name: 'App container', sub: 'decoy token', label: 'right' },
+    { kind: 'tetragon', x: 180, y: 400, name: 'Kernel sensor', sub: 'Tetragon', label: 'below' },
+    { kind: 'workflow', x: 300, y: 400, name: 'Response', sub: 'workflow', label: 'below' },
+  ],
+  edges: [
+    { d: 'M86 270 L144 270', n: 1, bx: 115, by: 270 },
+    { d: 'M180 72 L180 234', style: 'att', n: 2, bx: 180, by: 206 },
+    { d: 'M180 306 L180 364', style: 'watch' },
+    { d: 'M212 400 L264 400', n: 3, bx: 238, by: 400 },
+    { d: 'M290 368 L214 290', n: 4, bx: 252, by: 329 },
+    { d: 'M330 384 C 352 330, 352 150, 216 150', n: 5, bx: 336, by: 250 },
+  ],
+};
+
+const steps = [
+  'A policy engine (Kyverno) plants a decoy token in every container.',
+  'An attacker who got into a container reads the token.',
+  'A sensor in the kernel (Tetragon) sees the read and alerts an automated response.',
+  'The response replaces the container. Kubernetes starts a fresh copy, so the app stays up, and whatever the attacker set up or learned is gone.',
+  'It also adds a firewall rule (NetworkPolicy) that blocks the attacker’s IP address, so they can’t simply come back.',
+];
+
+const labelPos = (n: Node) => {
+  switch (n.label) {
+    case 'right': return { x: n.x + 38, y1: n.y - 2, y2: n.y + 14, anchor: 'start' };
+    case 'left': return { x: n.x - 38, y1: n.y - 2, y2: n.y + 14, anchor: 'end' };
+    case 'below-right': return { x: n.x + 34, y1: n.y + 46, y2: n.y + 60, anchor: 'start' };
+    default: return { x: n.x, y1: n.y + 46, y2: n.y + 60, anchor: 'middle' };
+  }
+};
+const img: Record<string, string> = { kyverno: 'kyverno', pod: 'pod', tetragon: 'tetragon', netpol: 'netpol' };
+---
+<figure class="tripwire">
+  {[wide, narrow].map((v) => (
+    <svg class={v.cls} viewBox={v.vb} role="img" aria-label="Diagram of the Kubernetes tripwire. The numbered steps below describe it.">
+      <defs>
+        <marker id={`tw-a-${v.cls}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z" /></marker>
+        <marker id={`tw-b-${v.cls}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-att" d="M0 0L10 5L0 10z" /></marker>
+        <marker id={`tw-w-${v.cls}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-watch" d="M0 0L10 5L0 10z" /></marker>
+      </defs>
+
+      {v.edges.map((e) => (
+        <path class:list={['edge', e.style]} d={e.d} marker-end={`url(#tw-${e.style === 'att' ? 'b' : e.style === 'watch' ? 'w' : 'a'}-${v.cls})`} />
+      ))}
+
+      {v.nodes.map((n) => {
+        const l = labelPos(n);
+        return (
+          <g class:list={['node', n.kind]}>
+            {img[n.kind] && <image href={icon(img[n.kind])} x={n.x - S / 2} y={n.y - S / 2} width={S} height={S} />}
+            {n.kind === 'pod' && <image href={icon('sa')} x={n.x + 10} y={n.y + 6} width="28" height="28" />}
+            {n.kind === 'workflow' && (
+              <g class="glyph-wf">
+                <rect x={n.x - 26} y={n.y - 26} width="52" height="52" rx="12" />
+                <circle cx={n.x - 12} cy={n.y - 10} r="5" /><circle cx={n.x + 12} cy={n.y - 10} r="5" /><circle cx={n.x} cy={n.y + 12} r="5" />
+                <path d={`M${n.x - 7} ${n.y - 10}H${n.x + 7}M${n.x + 9} ${n.y - 5}L${n.x + 3} ${n.y + 7}M${n.x - 9} ${n.y - 5}L${n.x - 3} ${n.y + 7}`} />
+              </g>
+            )}
+            {n.kind === 'attacker' && (
+              <g class="glyph-att">
+                <path d={`M${n.x - 22} ${n.y + 26} C${n.x - 22} ${n.y + 2}, ${n.x - 12} ${n.y - 8}, ${n.x} ${n.y - 8} C${n.x + 12} ${n.y - 8}, ${n.x + 22} ${n.y + 2}, ${n.x + 22} ${n.y + 26} Z`} />
+                <path d={`M${n.x - 14} ${n.y - 6} C${n.x - 16} ${n.y - 30}, ${n.x + 16} ${n.y - 30}, ${n.x + 14} ${n.y - 6} Z`} />
+                <circle class="face" cx={n.x} cy={n.y - 12} r="7" />
+              </g>
+            )}
+            <text class="name" x={l.x} y={l.y1} text-anchor={l.anchor}>{n.name}</text>
+            <text class="sub" x={l.x} y={l.y2} text-anchor={l.anchor}>{n.sub}</text>
+          </g>
+        );
+      })}
+
+      {v.edges.filter((e) => e.text).map((e) => (
+        <text class:list={['elabel', { att: e.style === 'att' }]} x={e.tx} y={e.ty} text-anchor={e.anchor ?? 'start'}>{e.text}</text>
+      ))}
+      {v.edges.filter((e) => e.n).map((e) => (
+        <g class:list={['badge', { att: e.style === 'att' }]}>
+          <circle cx={e.bx} cy={e.by} r="10" />
+          <text x={e.bx} y={(e.by ?? 0) + 4} text-anchor="middle">{e.n}</text>
+        </g>
+      ))}
+    </svg>
+  ))}
+
+  <ol class="steps">
+    {steps.map((s, i) => <li><span class:list={['num', { att: i === 1 }]}>{i + 1}</span>{s}</li>)}
+  </ol>
+</figure>
+
+<style>
+  .tripwire { --attacker: #c18e79; margin: 32px 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  :global(html[data-mode="light"]) .tripwire { --attacker: #a5634c; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .narrow { display: none; max-width: 400px; margin: 0 auto; }
+
+  .edge { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: .85; }
+  .edge.att { stroke: var(--attacker); stroke-dasharray: 6 5; }
+  .edge.watch { stroke: var(--muted); stroke-dasharray: 2 4; }
+  .head { fill: var(--accent); }
+  .head-att { fill: var(--attacker); }
+  .head-watch { fill: var(--muted); }
+
+  .name { fill: var(--fg); font-size: 13px; font-weight: 600; }
+  .sub { fill: var(--muted); font-size: 11px; }
+  .elabel { fill: var(--accent); font-size: 11px; font-style: italic; }
+  .elabel.att { fill: var(--attacker); }
+
+  .glyph-wf rect { fill: var(--accent); }
+  .glyph-wf circle { fill: var(--bg); }
+  .glyph-wf path { stroke: var(--bg); stroke-width: 2; fill: none; }
+  .glyph-att path { fill: var(--attacker); }
+  .glyph-att .face { fill: var(--bg); }
+
+  .badge circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; }
+  .badge.att circle { stroke: var(--attacker); }
+  .badge text { fill: var(--fg); font-size: 11px; font-weight: 700; }
+
+  .steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 6px; }
+  .steps li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .num { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--accent); font-size: 12px; font-weight: 600; color: var(--fg); }
+  .num.att { border-color: var(--attacker); }
+
+  @media (max-width: 640px) {
+    .tripwire { padding: 16px; }
+    .wide { display: none; }
+    .narrow { display: block; }
+  }
+</style>

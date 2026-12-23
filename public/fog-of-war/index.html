@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171922"><script src="./theme.js"></script><title>Fog of War — Asymmetric reconnaissance</title>  <script type="module" crossorigin src="./assets/index-DVi4gQov.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-N00aXe67.css">
+  <link rel="stylesheet" href="./theme.css">
+</head><body><main>
+<header class="top"><div><div class="kicker">RECONNAISSANCE SIMULATION</div><h1>Fog of War</h1></div><div class="top-actions"><button id="restart" title="Replay from the beginning">↻ Restart</button></div></header>
+<section class="views" aria-label="Synchronized perspectives">
+<article class="view"><div class="view-heading"><h2><span class="faction blue"></span>Defender’s view</h2><span id="def-info" class="view-stat"></span></div><div id="defender" class="viewport"></div><div class="view-foot"><span>Settlement intelligence</span><strong id="def-status">Perimeter unbreached</strong></div></article>
+<article class="view"><div class="view-heading"><h2><span class="faction red"></span>Attacker’s view</h2><span id="att-info" class="view-stat"></span></div><div id="attacker" class="viewport"></div><div class="view-foot"><span>Attacker intelligence</span><strong id="att-status">Scout active</strong></div></article>
+</section>
+<section class="transport">
+<div class="event-label"><span class="phase" id="phase">RECONNAISSANCE</span><h2 id="event-title">The scout approaches</h2><p id="event-description"></p></div>
+<div class="scrub"><input id="timeline" type="range" min="0" max="33.5" step="0.05" value="0" aria-label="Simulation timeline"><div id="ticks"></div></div>
+<div class="controls"><div class="play-controls"><button id="play" class="play" aria-label="Play simulation">▶ Play</button><button id="back" title="Previous event" aria-label="Previous event">‹</button><button id="forward" title="Next event" aria-label="Next event">›</button><div class="clock" id="clock">00:00 <span>/ 00:33</span></div></div>
+<div class="options"><label title="Show uncertainty markers"><input id="uncertainty" type="checkbox" checked> Markers</label><label title="Show annotations"><input id="annotations" type="checkbox" checked> Notes</label><label class="loop"><input id="loop" type="checkbox"> Loop</label><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button></div></div>
+</section>
+<footer>Same world. Different knowledge. <span>Deterministic simulation · Orthographic views</span></footer>
+</main></body></html>
