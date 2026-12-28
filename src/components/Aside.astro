@@ -1,0 +1,22 @@
+---
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<aside aria-label={title}>
+  <strong>{title}</strong>
+  <slot />
+</aside>
+
+<style>
+  aside {
+    margin: 1.6rem 0;
+    padding: 1rem 1.25rem;
+    border-inline-start: 3px solid var(--secondary);
+    background: var(--surface);
+    font-size: .92em;
+    line-height: 1.55;
+  }
+  strong { display: block; margin-bottom: .4rem; }
+  aside :global(p) { margin: 0; font: inherit; }
+  aside :global(p + p) { margin-top: .65rem; }
+</style>

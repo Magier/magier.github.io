@@ -1,0 +1,177 @@
+---
+interface Props { path: string }
+const { path } = Astro.props;
+const split = path.lastIndexOf('/') + 1;
+const sections = [
+  ['Metadata', 'id name description tactic techniques', 'The ID, name and description identify the action. Its ATT&CK mapping places Container and Resource Discovery (T1613) under the Discovery tactic.'],
+  ['Preconditions', 'preconditions', 'The identity needs permission to list pods. Ran checks what it knows about permissions when deciding which actions to offer.'],
+  ['Parameters', 'parameters', 'K8S_AUTH selects the identity and NS sets the namespace. Both can change between runs without editing the action.'],
+  ['Procedures', 'procedures', 'These are alternatives. The first runs kubectl. The second describes the API request and lets Ran use a supported HTTP client.'],
+  ['Effects', 'effects', 'The k8s.podList parser adds the returned pods to the campaign graph. Listing pods changes what Ran knows about the cluster.'],
+];
+---
+<ran-action-guide>
+  <div class="titlebar">
+    <code><span>{path.slice(0, split)}</span>{path.slice(split)}</code>
+    <span class="dots" aria-hidden="true"></span>
+  </div>
+  <slot />
+  <template>
+    {sections.map(([label, keys, note]) => (
+      <div class="part" data-keys={keys}>
+        <button type="button" aria-expanded="false" aria-label={label}>
+          <span>{label}</span>
+        </button>
+        <aside hidden>
+          <strong>{label}</strong>
+          <p>{note}</p>
+        </aside>
+      </div>
+    ))}
+  </template>
+  <noscript>
+    <details>
+      <summary>How to read a Ran action definition</summary>
+      <ul>{sections.map(([label, , note]) => <li><strong>{label}.</strong> {note}</li>)}</ul>
+    </details>
+  </noscript>
+</ran-action-guide>
+
+<script>
+  class ActionGuide extends HTMLElement {
+    private events?: AbortController;
+
+    connectedCallback() {
+      const template = this.querySelector('template');
+      const pre = this.querySelector('pre');
+      const code = pre?.querySelector('code');
+      if (!template || !pre || !code) return;
+      const parts = [...template.content.querySelectorAll<HTMLElement>('.part')];
+      const groups = parts.map(() => [] as Element[]);
+      let index = -1;
+      // Use top-level YAML keys, so editing the excerpt won't shift the highlights.
+      for (const line of code.children) {
+        const key = line.textContent?.match(/^(\w+):/)?.[1];
+        if (key) index = parts.findIndex(part => part.dataset.keys?.split(' ').includes(key));
+        if (index < 0) return;
+        groups[index].push(line);
+      }
+      if (groups.some(group => !group.length)) return;
+
+      this.events = new AbortController();
+      const { signal } = this.events;
+      let open: HTMLElement | null = null;
+      const close = () => {
+        if (!open) return;
+        open.querySelector('aside')!.hidden = true;
+        open.querySelector('button')!.setAttribute('aria-expanded', 'false');
+        open = null;
+      };
+      parts.forEach((part, i) => {
+        const block = pre.cloneNode(false) as HTMLElement;
+        block.removeAttribute('tabindex');
+        const fragment = code.cloneNode(false);
+        groups[i].forEach((line, n) => {
+          if (n) fragment.appendChild(document.createTextNode('\n'));
+          fragment.appendChild(line);
+        });
+        block.append(fragment);
+        part.prepend(block);
+        const button = part.querySelector('button')!;
+        const note = part.querySelector('aside')!;
+        const toggle = () => {
+          const wasOpen = open === part;
+          close();
+          if (wasOpen) return;
+          open = part;
+          button.setAttribute('aria-expanded', 'true');
+          note.hidden = false;
+          const rect = part.getBoundingClientRect();
+          note.classList.toggle('above', rect.bottom + note.offsetHeight + 8 > innerHeight && rect.top > note.offsetHeight + 8);
+        };
+        button.onclick = toggle;
+        block.onclick = () => {
+          if (!window.getSelection()?.isCollapsed) return;
+          button.focus({preventScroll:true});
+          toggle();
+        };
+      });
+      pre.replaceWith(...parts);
+      document.addEventListener('pointerdown', e => {
+        if (open && !open.contains(e.target as Node)) close();
+      }, {signal});
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') close();
+      }, {signal});
+      document.addEventListener('focusin', e => {
+        if (open && !open.contains(e.target as Node)) close();
+      }, {signal});
+    }
+
+    disconnectedCallback() { this.events?.abort(); }
+  }
+  customElements.define('ran-action-guide', ActionGuide);
+</script>
+
+<style>
+  ran-action-guide { display:block; margin:1.5rem 0; counter-reset:yaml-line; }
+  .part { position:relative; background:#24292e; }
+  .titlebar {
+    display:flex; align-items:center; gap:1rem; padding:.7rem 1rem;
+    background:#1b2025; color:#e1e4e8; border-radius:8px 8px 0 0;
+    border-bottom:1px solid #ffffff20;
+  }
+  .dots {
+    flex:none; width:8px; height:8px; margin-left:auto; margin-right:28px; border-radius:50%;
+    background:#78838d; box-shadow:14px 0 #78838d, 28px 0 #78838d;
+  }
+  .titlebar code { font-size:.82rem; line-height:1.5; overflow-wrap:anywhere; }
+  .titlebar code span { color:#abb6c1; }
+  .titlebar + :global(pre) { margin:0; border-radius:0 0 8px 8px; }
+  @media (max-width:480px) {
+    .dots { display:none; }
+    .titlebar { padding:.65rem; }
+    .titlebar code { font-size:.75rem; }
+  }
+  .part:last-of-type { border-radius:0 0 8px 8px; }
+  .part + .part { border-top:1px solid #ffffff24; }
+  .part :global(pre) {
+    margin:0; padding:.45rem 1rem .45rem 0; border-radius:inherit; cursor:pointer;
+    font-size:clamp(12px,1.5vw,15px); line-height:1.45;
+  }
+  .part :global(.line)::before {
+    counter-increment:yaml-line;
+    content:counter(yaml-line);
+    display:inline-block; box-sizing:border-box; width:3.3em; padding-right:.8em;
+    margin-right:.85em; text-align:right; color:#98a3af; border-right:1px solid #ffffff20;
+    user-select:none; font-variant-numeric:tabular-nums;
+  }
+  button {
+    position:absolute; top:0; right:0; width:0; height:0; border:0; padding:0;
+    background:none; font:inherit; outline:none;
+  }
+  button span {
+    display:none; position:absolute; right:.5rem; top:.4rem;
+    padding:.15rem .55rem; background:var(--surface); color:var(--fg);
+    font-size:.85rem; border-radius:4px; cursor:pointer; white-space:nowrap;
+  }
+  .part:has(:focus-visible), .part:has([aria-expanded=true]) { outline:2px solid var(--accent); outline-offset:-2px; }
+  .part:has(button:focus-visible) button[aria-expanded=false] span { display:block; }
+  ran-action-guide:has(aside:not([hidden])) .part:has(aside[hidden]) :global(code) { opacity:.4; filter:grayscale(1); }
+  @media (hover:hover) {
+    .part:hover :global(pre) { box-shadow:inset 3px 0 var(--accent), inset 0 0 0 100vh #ffffff08; }
+    .part:hover button[aria-expanded=false] span { display:block; }
+  }
+  aside {
+    position:absolute; z-index:2; top:calc(100% + 6px); right:0; max-width:24rem;
+    padding:.85rem 1rem; background:var(--surface); color:var(--fg); border:1px solid var(--line);
+    border-radius:7px; box-shadow:0 6px 24px #0003; font-size:1rem; line-height:1.45;
+  }
+  aside.above { top:auto; bottom:calc(100% + 6px); }
+  aside p { margin:.25rem 0 0; }
+  @media print {
+    button, aside { display:none; }
+    .part :global(pre) { white-space:pre-wrap; }
+    .part :global(code) { opacity:1 !important; filter:none !important; }
+  }
+</style>

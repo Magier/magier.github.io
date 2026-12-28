@@ -1,0 +1,120 @@
+---
+const operators = [
+  {
+    label: 'Human', status: 'Implemented',
+    source: 'Human operator', sourceNote: 'Interprets the results',
+    send: 'Selection', receive: 'Context',
+    adapter: 'UI or terminal', adapterNote: 'Displays options and accepts input',
+    caption: 'I inspect the campaign and pick the next action myself.',
+  },
+  {
+    label: 'Runbook', status: 'Implemented',
+    source: 'Plan file', sourceNote: 'Predefined sequence',
+    send: 'Steps', receive: '',
+    adapter: 'Runbook runner', adapterNote: 'Reads the plan and advances through it',
+    caption: 'I make the choices when I write the plan. The file stays the same as the campaign graph changes.',
+  },
+  {
+    label: 'GOAP', status: 'Design idea · not implemented',
+    source: 'Goal', sourceNote: 'Desired state',
+    send: 'Objective', receive: '',
+    adapter: 'Planner', adapterNote: 'Works out a sequence using preconditions and effects',
+    caption: 'I’d supply the goal. The planner would have to work out the steps from the current state and the action definitions.',
+  },
+  {
+    label: 'LLM via MCP', status: '2025 experiment',
+    source: 'LLM agent', sourceNote: 'Chooses a tool and writes its arguments',
+    send: 'Tool call', receive: 'Tools + results',
+    adapter: 'MCP server', adapterNote: 'Exposes Ran’s API as tools',
+    caption: 'The agent could ask for applicable actions and supply free-form arguments itself. It often skipped the first part.',
+  },
+  {
+    label: 'Jev', status: '2026 experiment',
+    source: 'Jev', sourceNote: 'Scores structured choices',
+    send: 'Choice', receive: 'Options',
+    adapter: 'Custom harness', adapterNote: 'Curates state and builds the list of choices',
+    caption: 'Jev can choose among options but can’t generate free-form text. The harness delegates those parameters to an LLM and consults it when a choice is uncertain.',
+  },
+];
+---
+<figure class="ran-model operator">
+  <fieldset>
+    <legend>How the operator connects to Ran</legend>
+    <div class="choices">
+      {operators.map(({label},i) =>
+        <label><input type="radio" name="ran-operator" value={i} checked={i === 0} />{label}</label>
+      )}
+    </div>
+    <div aria-live="polite">
+      {operators.map(op => (
+        <div class="route">
+          <div class="diagram">
+            <div class="node source"><strong>{op.source}</strong><small>{op.sourceNote}</small></div>
+            <div class="link">
+              <span>{op.send}</span>
+              {op.receive && <span class="return">{op.receive}</span>}
+            </div>
+            <div class="node adapter"><strong>{op.adapter}</strong><small>{op.adapterNote}</small></div>
+            <div class="link"><span>Action</span><span class="return">State + results</span></div>
+            <div class="node ran">
+              <strong>Ran</strong>
+              <small>Campaign graph</small>
+              <small>Action definitions</small>
+              <small>Execution</small>
+            </div>
+            {op.label === 'Jev' && <div class="delegate">
+              <div class="handoff"><span aria-hidden="true">↓ ↑</span> As needed</div>
+              <div class="node"><strong>LLM delegate</strong><small>Free-form parameters and escalations</small></div>
+            </div>}
+          </div>
+          <figcaption><strong>{op.status}</strong> · {op.caption}</figcaption>
+        </div>
+      ))}
+    </div>
+  </fieldset>
+</figure>
+<style>
+  @import './models.css';
+  .operator { container-type:inline-size; }
+  .route { display:none; }
+  fieldset:has([value="0"]:checked) .route:nth-child(1),
+  fieldset:has([value="1"]:checked) .route:nth-child(2),
+  fieldset:has([value="2"]:checked) .route:nth-child(3),
+  fieldset:has([value="3"]:checked) .route:nth-child(4),
+  fieldset:has([value="4"]:checked) .route:nth-child(5) { display:block; }
+  .diagram { display:grid; grid-template-columns:1fr .65fr 1.15fr .65fr 1fr; align-items:center; margin:1.6rem 0 1rem; }
+  .node { display:grid; align-content:center; padding:.75rem .45rem; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
+  .source { border-color:var(--secondary); }
+  .adapter { border-color:var(--accent); align-self:stretch; }
+  .ran small {padding:.2rem 0; border-top:1px solid var(--line); margin-top:.3rem;}
+  small { display:block; font-size:.88em; color:var(--muted); line-height:1.35; }
+  .link, .handoff {font-size:.8rem; color:var(--muted);}
+  .link span { display:block; }
+  .link span::after, .link .return::before {
+    content:''; display:block; height:9px; margin:.2rem 0; background:var(--accent);
+    clip-path:polygon(0 43%,calc(100% - 7px) 43%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 57%,0 57%);
+  }
+  .link .return::before { transform:rotate(180deg); background:var(--muted); margin-top:.75rem; }
+  .link .return::after { display:none; }
+  .delegate { grid-column:3; }
+  .delegate .node { border-style:dashed; border-color:var(--secondary); }
+  .handoff { display:flex; gap:.3rem; align-items:center; justify-content:center; }
+  .handoff span { font-size:1.4rem; color:var(--secondary); }
+  figcaption { text-align:left; font-size:.95em; }
+  figcaption strong { color:var(--secondary); }
+  @container (max-width:620px) {
+    .diagram {grid-template-columns:1fr; margin-top:1rem;}
+    .link {display:flex; justify-content:center; align-items:center; gap:1.1rem; padding:.2rem 0;}
+    .link span::after,.link .return::before {display:none;}
+    .link span::before,.link .return::after {display:inline;content:'↓ ';color:var(--accent);font-size:1.15rem;}
+    .link .return::before {display:none;}
+    .link .return::after {content:' ↑';color:var(--muted);}
+    .ran small {border:none; padding:0; margin:.1rem 0;}
+    .diagram:has(.delegate) {grid-template-columns:1fr 1fr; column-gap:.5rem;}
+    .diagram:has(.delegate) > :is(.source,.link,.ran) {grid-column:1/-1;}
+    .delegate { grid-column:2; grid-row:3; }
+    .adapter {grid-column:1; grid-row:3;}
+    .handoff span {font-size:0;}
+    .handoff span::before {content:'↔';font-size:1rem;}
+  }
+</style>

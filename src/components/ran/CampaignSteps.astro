@@ -1,0 +1,245 @@
+---
+import foothold from '../../assets/ran/foothold.png';
+import selection from '../../assets/ran/selection.png';
+import updated from '../../assets/ran/updated.png';
+
+interface Props { view: 'knowledge' | 'actions' }
+const { view } = Astro.props;
+// Seconds in the edited MP4. Each marker lands on a readable frame.
+const markers = [
+  [0, 'New campaign', 'The graph starts with Ran on my machine. The operation timeline is still empty.'],
+  [10, 'First connection', 'The new system has a hostname and an OS. Ran still represents it with a computer icon.'],
+  [16, 'Pod identified', 'The computer icon changes to a pod. The question mark in the entity panel means the namespace is still unknown.'],
+  [24, 'Service account', 'The namespace, node and service account now appear in the graph. The timeline records each new relationship.'],
+  [30, 'Failed check', 'The red entry records a local failure. I still haven’t learned anything about the account’s permissions.'],
+  [46, 'Permissions', 'The service account is selected. Its permissions appear on the right, and both attempts remain in the timeline.'],
+] as const;
+const [graph] = Object.values(import.meta.glob('/src/assets/ran/attack-graph.{png,webp,jpg}', {
+  eager: true, query: '?url', import: 'default',
+})) as string[];
+const steps = [
+  {
+    image: foothold, label: 'Foothold',
+    alt: 'A generic system connected to Ran. The Applicable filter shows Discovery, Execution and Lateral Movement.',
+    caption: 'With the system selected, I have three categories of actions to choose from. Nine of the actions are under Discovery.',
+  },
+  {
+    image: selection, label: 'Action',
+    alt: 'Read Environment variables highlighted in the expanded Discovery menu.',
+    caption: 'I could list processes or look at volume mounts. I pick Read Environment variables. Ran already offers me that choice on a Linux system.',
+  },
+  {
+    image: updated, label: 'Effect',
+    alt: 'The same system now has a pod icon. The action menu has expanded from three categories to six.',
+    caption: 'The timeline lists the discoveries from that one action. Ran now shows a pod on the right, with its namespace still unknown. On the left, the armory has gained three categories.',
+  },
+];
+---
+{view === 'knowledge' ? (
+  <figure class="campaign">
+    <div class="player">
+      <video data-campaign controls muted playsinline preload="metadata" width="1576" height="984"
+        poster="/images/ran/discovery.png" aria-label="Ran campaign discovery" src="/images/ran/discovery.mp4">
+        <a href="/images/ran/discovery.mp4">Watch the campaign graph grow</a>
+      </video>
+      <div class="waypoints" hidden>
+        <div class="transport">
+          <button type="button" class="play" aria-label="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9z"/></svg>
+          </button>
+          <span class="clock">0:00 / 0:49</span>
+          <div class="track">
+            <input type="range" min="0" max="49.29" step="0.01" value="0" aria-label="Video position" />
+            {markers.map(([time, title]) => (
+              <button type="button" data-time={time} aria-label={`Pause at 0:${String(time).padStart(2,'0')} · ${title}`}
+                style={`left:${time / 49.29 * 100}%`}>
+                <span>0:{String(time).padStart(2,'0')} · {title}</span>
+              </button>
+            ))}
+          </div>
+          <a class="expand" href="/images/ran/discovery.mp4" aria-label="Full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </a>
+        </div>
+        {markers.map(([, title, note]) => (
+          <div class="annotation" hidden><strong>{title}</strong> {note}</div>
+        ))}
+      </div>
+    </div>
+    {graph && <details>
+      <summary>Compare with the full attack graph</summary>
+      <a href={graph}><img loading="lazy" src={graph} alt="Attack path analysis of the same cluster with the full configuration available." /></a>
+    </details>}
+  </figure>
+) : (
+  <figure class="ran-model walkthrough">
+    <fieldset>
+      <legend>How the available actions change</legend>
+      <div class="choices">
+        {steps.map(({ label }, i) => (
+          <label><input type="radio" name="ran-actions" value={i} checked={i === 0} />
+            <span>{i + 1}</span> {label}
+          </label>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {steps.map(({ image, alt, caption }) => (
+          <div class="frame">
+            <a href={image.src} aria-label={`Open full-size screenshot. ${alt}`}><img loading="lazy" src={image.src} width={image.width} height={image.height} alt={alt} /></a>
+            <p>{caption}</p>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  </figure>
+)}
+<script>
+  const clip = document.querySelector<HTMLVideoElement>('video[data-campaign]');
+  const waypoints = clip?.parentElement?.querySelector<HTMLElement>('.waypoints');
+  if (clip && waypoints) {
+    const buttons = Array.from(waypoints.querySelectorAll<HTMLButtonElement>('[data-time]'));
+    const range = waypoints.querySelector('input')!;
+    const play = waypoints.querySelector<HTMLButtonElement>('.play')!;
+    const clock = waypoints.querySelector('.clock')!;
+    const player = clip.parentElement!;
+    const expand = waypoints.querySelector<HTMLAnchorElement>('.expand')!;
+    const stamp = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    const notes = waypoints.querySelectorAll<HTMLElement>('.annotation');
+    let active = -1;
+    const sync = () => {
+      range.value = String(clip.currentTime);
+      range.style.setProperty('--played', `${clip.currentTime / Number(range.max) * 100}%`);
+      const elapsed = stamp(clip.currentTime);
+      clock.textContent = `${elapsed} / ${stamp(Number(range.max))}`;
+      range.setAttribute('aria-valuetext', clock.textContent);
+      const index = buttons.reduce((last, button, i) =>
+        clip.currentTime >= Number(button.dataset.time) ? i : last, 0);
+      if (active === index) return;
+      active = index;
+      buttons.forEach((button, i) => {
+        button.setAttribute('aria-current', i === index ? 'step' : 'false');
+        notes[i].hidden = i !== index;
+      });
+    };
+    const toggle = () => {
+      manual();
+      if (clip.paused) clip.play().catch(() => {});
+      else clip.pause();
+    };
+    const updatePlay = () => {
+      const label = clip.paused ? 'Play' : 'Pause';
+      play.setAttribute('aria-label', label);
+      play.title = label;
+      play.querySelector('path')!.setAttribute('d', clip.paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zm9 0h5v16h-5z');
+    };
+    play.addEventListener('click', toggle);
+    clip.addEventListener('click', toggle);
+    clip.addEventListener('play', updatePlay);
+    clip.addEventListener('pause', updatePlay);
+    updatePlay();
+    range.addEventListener('input', () => {
+      manual();
+      clip.currentTime = range.valueAsNumber;
+      sync();
+    });
+    expand.addEventListener('click', event => {
+      if (!document.fullscreenEnabled) return;
+      event.preventDefault();
+      if (document.fullscreenElement === player) document.exitFullscreen();
+      else player.requestFullscreen().catch(() => location.assign(expand.href));
+    });
+    document.addEventListener('fullscreenchange', () => {
+      expand.title = document.fullscreenElement === player ? 'Exit full screen' : 'Full screen';
+      expand.setAttribute('aria-label', expand.title);
+    });
+    clip.addEventListener('timeupdate', sync);
+    clip.addEventListener('seeked', sync);
+    buttons.forEach(button => {
+      let start = 0;
+      let dragged = false;
+      button.addEventListener('pointerdown', event => {
+        start = event.clientX;
+        dragged = false;
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener('pointermove', event => {
+        if (!button.hasPointerCapture(event.pointerId)) return;
+        if (!dragged && Math.abs(event.clientX - start) < 4) return;
+        dragged = true;
+        const {left, width} = range.getBoundingClientRect();
+        range.valueAsNumber = (event.clientX - left) / width * Number(range.max);
+        range.dispatchEvent(new Event('input'));
+      });
+      button.addEventListener('click', event => {
+        if (dragged && event.detail) return;
+        manual();
+        clip.pause();
+        clip.currentTime = Number(button.dataset.time);
+        sync();
+      });
+    });
+    sync();
+    clip.controls = false;
+    waypoints.hidden = false;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let auto = !reduced.matches;
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => {
+      if (!auto) return;
+      if (entry.intersectionRatio >= 0.4) {
+        clip.loop = true;
+        clip.muted = true;
+        clip.play().catch(() => {});
+      } else {
+        clip.pause();
+      }
+    }, { threshold: 0.4 }) : null;
+    observer?.observe(clip);
+    function manual() {
+      auto = false;
+      observer?.disconnect();
+      clip!.loop = false;
+    }
+    clip.addEventListener('pointerdown', manual);
+    clip.addEventListener('keydown', manual);
+    reduced.addEventListener('change', () => {
+      if (auto && reduced.matches) {
+        manual();
+        clip.pause();
+      }
+    });
+  }
+</script>
+<style>
+  @import './models.css';
+  .campaign {margin:1rem 0}
+  .campaign video, .campaign img, .frame img {display:block; width:100%; height:auto; margin:0}
+  .player {background:#151c27; border-radius:6px; overflow:hidden; color:#f5f6fa}
+  .player:fullscreen {display:flex; flex-direction:column; justify-content:center}
+  .player:fullscreen video {flex:1; min-height:0; object-fit:contain}
+  video:not([controls]) {cursor:pointer}
+  .transport {display:flex; align-items:center; gap:.3rem; padding:0 .25rem; height:2.5rem}
+  .transport button, .transport .expand {display:grid; place-items:center; padding:0; border:none; background:none; color:inherit; cursor:pointer; width:2rem; height:2.3rem}
+  .transport svg {width:1.1rem; height:1.1rem}
+  .clock {font: .75rem ui-monospace, monospace; white-space:nowrap}
+  .track {position:relative; flex:1; margin:0 .7rem; height:100%}
+  .track input {appearance:none; position:absolute; inset:0; width:100%; height:100%; padding:0; margin:0; border:0; cursor:pointer;
+    background:linear-gradient(to right,#c1a4ff var(--played),#687486 var(--played)) center / 100% 4px no-repeat}
+  .track input::-webkit-slider-thumb {appearance:none; border-radius:50%; background:white; width:12px; height:12px}
+  .track input::-moz-range-thumb {border:none; border-radius:50%; background:white; width:12px; height:12px}
+  .track button {touch-action:none; position:absolute; top:50%; transform:translate(-50%,-50%); width:min(11%,1.4rem); height:1.5rem}
+  .track button::before {content:''; width:6px; height:10px; background:white; border:2px solid #151c27; border-radius:3px}
+  .track button:is(:hover,:focus-visible,[aria-current="step"])::before {background:#c1a4ff; height:14px}
+  .track span {display:none; position:absolute; bottom:100%; left:50%; transform:translateX(-50%); padding:.3rem .6rem; border-radius:4px; background:#151c27; border:1px solid #687486; font-size:.8rem; white-space:nowrap; pointer-events:none}
+  .track button:is(:hover,:focus-visible) span {display:block}
+  .track button:nth-last-child(-n+2) span {left:auto; right:0; transform:none}
+  .annotation {font-size:.87rem; line-height:1.4; padding:0 .8rem .55rem; color:#d5dbe6}
+  .annotation strong {margin-right:.3rem; color:#cfbaff}
+  .frame img, .campaign img {cursor:zoom-in}
+  summary {cursor:pointer; color:var(--accent); margin:.6rem 0}
+  .choices span {color:var(--accent); margin-right:.2em}
+  .frame {display:none; margin-top:1rem}
+  fieldset:has([value="0"]:checked) .frame:nth-child(1),
+  fieldset:has([value="1"]:checked) .frame:nth-child(2),
+  fieldset:has([value="2"]:checked) .frame:nth-child(3) {display:block}
+  .frame p {margin:.75rem 0 0; text-align:left; min-height:3em}
+</style>

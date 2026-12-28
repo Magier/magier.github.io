@@ -1,0 +1,15 @@
+.ran-model {
+  margin:2rem 0; border-block:1px solid var(--line); padding:1.25rem 0;
+  text-align:center; font-size:clamp(.875rem,2vw,1rem); line-height:1.45;
+}
+.ran-model fieldset { border:0; padding:0; margin:0; min-width:0; }
+.ran-model legend { margin:0 auto .65rem; padding:0; font-weight:600; }
+.ran-model .choices {display:flex; flex-wrap:wrap; gap:.4rem; justify-content:center}
+.ran-model label {
+  border-radius:6px; border:1px solid var(--line); cursor:pointer;
+  padding:.55rem .7rem; font-size:.94em; line-height:1.35;
+}
+.ran-model input { position:absolute; opacity:0; width:1px; }
+.ran-model label:hover, .ran-model label:has(:checked) { border-color:var(--accent); }
+.ran-model label:has(:checked) { background:color-mix(in srgb,var(--accent) 12%,transparent); }
+.ran-model label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; }
