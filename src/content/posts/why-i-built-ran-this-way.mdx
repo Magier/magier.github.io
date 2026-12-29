@@ -16,30 +16,25 @@ import CampaignSteps from '../../components/ran/CampaignSteps.astro';
 import OperatorModel from '../../components/ran/OperatorModel.astro';
 import Aside from '../../components/Aside.astro';
 import ActionGuide from '../../components/ran/ActionGuide.astro';
+import CampaignLoop from '../../components/ran/CampaignLoop.astro';
 import Introduction from '../../components/ran/Introduction.astro';
 
 <Introduction />
 
-I built [Ran](https://github.com/Magier/Ran) to emulate an attacker who starts with a foothold in a Kubernetes cluster and has to figure out where they are. Ran uses what it learns from each action to update its knowledge graph and narrow down the options I or an automated agent can choose from.
+I spent several years building a security knowledge graph for Kubernetes, only to realize that, for what I wanted to do next, my graph knew too much.
 
-## Motivation
+<Aside title="TL;DR">
 
-While building attack graphs for Kubernetes, I collected demos from blog posts and conference talks to try out the paths I'd found. Most covered a single technique or a short attack chain. By the time I got around to trying one, Kubernetes had often moved on and parts of the demo were already out of date.
+- **The attacker's perspective.** [Ran](https://github.com/Magier/Ran) tracks what the attacker learns about the cluster and uses it to narrow down the available actions.
+- **Attack as code.** I define each action in YAML, including when it applies and what I expect to learn from it.
+- **Interchangeable operators.** I can choose the next action myself or let an automated operator choose from the same options.
 
-I've always been fascinated by AI, particularly how characters in games decide what to do next. This was before LLMs entered the picture for me. I'd been reading [*Artificial Intelligence: A Modern Approach*](https://aima.cs.berkeley.edu/index.html) and wanted to see if I could use behavior trees or goal-oriented action planning (GOAP) to piece those short demos together.
-
-So when I started building Ran, I had three goals in mind.
-
-- **Build a living knowledge base of adversarial tradecraft.** Keep the techniques executable so I could revisit them as Kubernetes evolved.
-- **See what my attack graphs left out.** Start from a foothold and see how the choices I make depend on what I discover along the way.
-- **Experiment with AI planning.** Explore how a simulated attacker could choose its next action based on what it had learned so far.
+</Aside>
 
 ## My attack graphs knew too much
 
-To explain why I built Ran the way I did, I need to go back a few years.
-
-In late 2020, I started working on Binnacle at Dynatrace. For my PhD in symbolic AI, I wanted to explore how I could apply knowledge representation and reasoning to Kubernetes security.
-The idea was to model a Kubernetes cluster as a security knowledge graph and build several applications on top of it. I was particularly interested in attack path analysis and in using counterfactuals to recommend fixes. For instance, I wanted to see which paths would disappear if I removed a particular permission.
+In late 2020, I started working on Binnacle as part of an industrial PhD in symbolic AI that I was pursuing in collaboration with Dynatrace.
+Binnacle modeled a Kubernetes cluster as a security knowledge graph. I was particularly interested in attack path analysis and in using counterfactuals to recommend fixes. For instance, I wanted to see which paths would disappear if I removed a particular permission.
 
 Sadly, I wasn't allowed to publish my work on Binnacle back then, so I'll borrow an example from the folks at Datadog. They published this graph when they introduced [KubeHound](https://securitylabs.datadoghq.com/articles/kubehound-identify-kubernetes-attack-paths/) in 2023.
 
@@ -50,55 +45,70 @@ Sadly, I wasn't allowed to publish my work on Binnacle back then, so I'll borrow
   <figcaption class="muted" style="font-size:.85em; line-height:1.4; margin-top:.5rem">KubeHound found 66,984 critical attack paths in a fictional cluster with 827 pods. Image by <a href="https://securitylabs.datadoghq.com/articles/kubehound-identify-kubernetes-attack-paths/">Datadog Security Labs</a>.</figcaption>
 </figure>
 
-What I couldn't tell from a graph like this was how an attacker would find one of those paths in the first place.
+To figure out what to model in Binnacle, I read a lot of blog posts, watched conference talks and collected whatever demos I could find. Most covered a single technique or a short attack chain.
+Those demos came in handy again when I tried to follow some of the paths Binnacle had inferred.
+However, the Kubernetes ecosystem was evolving so quickly that parts of a demo were often out of date by the time I got around to trying it.
 
-I'd built Binnacle from a defender's perspective, assuming full visibility into the cluster. I went through some of the paths it suggested manually. Even if every step worked, I had a pretty big advantage. I knew where to go next.
+Even when every step worked, I still had no idea how an attacker would have found that path in the first place.
+I'd built Binnacle from a defender's perspective, assuming full visibility into the cluster.
 
-As a defender, I was curious about what we might have missed by skipping all that discovery. That's where my interests overlapped with my colleague's work on deception (shoutout to Mario for being an amazing sparring partner!). If I followed a path I'd already picked out, I'd never find out whether a decoy would have caught my attention along the way.
+Furthermore, I was curious about what we might have missed as defenders by skipping all that discovery. That's where my interests overlapped with my colleague's work on deception (*shoutout to Mario for being an amazing sparring partner* 🙌). If I followed a path I'd inferred statically, I'd never find out whether a decoy would have caught my attention along the way.
 
-I also wanted to try out some ideas from game AI. If I gave a planner the whole path up front, I'd already made the decisions I wanted it to make.
+When I left Dynatrace in 2024, my work on Binnacle ended. I was still drawn to the complexity of Kubernetes security and AI, so I decided to explore both in a pet project.
 
-When I left Dynatrace in 2024, my work on Binnacle ended. I still had my collection of Kubernetes techniques and a pretty good use for them. I started building Ran in my spare time so I could try making those decisions myself first and hand them over to a planner later.
+I knew I wanted a knowledge graph again. In Binnacle I could read a pod's service account straight from its manifest. This time I wanted to start with a foothold and see how much I could piece together by actually interacting with the cluster.
 
-I knew I wanted a knowledge graph again. What I had to rethink was how information got into it. In Binnacle I could read a pod's service account straight from its manifest. In Ran, I wanted to be able to discover the pod and still have no idea which service account it used.
+Long before LLMs appeared on my radar, I was fascinated by symbolic AI, reasoning and planning. I drew a lot of inspiration from [*Artificial Intelligence: A Modern Approach*](https://aima.cs.berkeley.edu/index.html) (AIMA), particularly [Chapter 7 on logical agents](https://aima.cs.berkeley.edu/4th-ed/pdfs/newchap07.pdf), but also from game AI. I was amazed by how sophisticated a character's behavior could be with so little computing power. I hadn't come across anyone applying concepts like [behavior trees](https://www.behaviortrees.com/learn/what-is-a-behavior-tree/) or [goal-oriented action planning (GOAP)](https://www.gamedeveloper.com/design/building-the-ai-of-f-e-a-r-with-goal-oriented-action-planning) to adversary emulation and wanted to give it a try myself.
 
-That's why Ran's [campaign graph](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/context-model.md) starts with just Ran and the machine it's running on. From there, it grows as Ran interprets the results of each action.
+I started building Ran in my spare time with three goals in mind.
+
+- **Build a living knowledge base of adversarial tradecraft.**
+- **See what my attack graphs left out.**
+- **Experiment with AI planning and reasoning.**
+
+Ran's [campaign graph](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/context-model.md) starts with just Ran and the machine it's running on. From there, it grows as Ran interprets the results of each action.
+
+<CampaignLoop />
 
 ## From atomic tests to full engagements
 
-What I like about purple teaming is that the people emulating an attack and the people defending the environment get to compare notes. I can show you exactly what I did in your cluster and you can show me what you saw of it.
+What I like about purple teaming is that attackers and defenders get to compare notes. I show you what I did in your cluster and you show me what you saw of it.
+I think of these purple team exercises as a spectrum. As they get more realistic, they generally get harder to set up and repeat. (I covered this in my [Cloud Native Days Austria 2025 talk](https://www.youtube.com/watch?v=zrESfg9Lbjg&t=658s), including a demo of Ran.)
 
-I tend to think of these exercises as a spectrum. At one end I can test a single action in isolation, much like a unit test. As I make the exercise more realistic, it generally gets harder to set up and repeat. (I covered this in my [Cloud Native Days Austria 2025 talk](https://www.youtube.com/watch?v=zrESfg9Lbjg&t=658s), including a demo of Ran.)
-
-- **Atomic test.** I list the pods in a namespace and you check whether the request appears in your audit logs with the identity I used. If we're testing the logging configuration, we can repeat that one request after every change. This is the kind of test I associate with [Atomic Red Team](https://www.atomicredteam.io/), [Stratus Red Team](https://stratus-red-team.cloud/) and [Leonidas](https://github.com/ReversecLabs/leonidas).
-- **Micro-emulation.** We take that same request and put it back into the short attack chain we saw in a conference demo. Now we need a cluster where the whole sequence works. In return, you get to see whether you can piece together what I did from a series of events that might look fairly unremarkable in isolation.
+- **Atomic test.** I list the pods in a namespace and you check whether the request appears in your audit logs with the identity I used. This is the kind of test I associate with [Atomic Red Team](https://www.atomicredteam.io/), [Stratus Red Team](https://stratus-red-team.cloud/) and [Leonidas](https://github.com/ReversecLabs/leonidas).
+- **Micro-emulation.** We replay a short attack chain from a conference demo. You try to piece together what I did from events that might look fairly unremarkable in isolation.
 - **Full engagement.** We keep the objective but leave the sequence open. I might take a completely different path depending on which pods I find. You get to observe how I explore the cluster and adapt along the way, though it becomes harder to compare two runs. [MITRE CALDERA](https://caldera.readthedocs.io/en/stable/Relationships.html) was a big inspiration here. I liked how one action could uncover facts another action needed, though I found it difficult to apply CALDERA to Kubernetes when I tried it.
 
-With Ran I aimed for the upper middle of that spectrum. I wanted to replay the attack chains I'd collected against real clusters and still be able to use the same actions in a full engagement. For a replay I could specify the pod up front. In a full engagement I'd leave that choice to the operator once they'd seen the list. Either way, I only wanted to define the action for listing pods once.
+I designed Ran primarily for micro-emulations, but I wanted to leave room for full engagements. In a replay I might specify the pod up front. In a full engagement I'd leave that choice to the operator.
 
-In this recording I'm the operator. I start by setting up my command and control (C2) infrastructure. When the first system connects, all I have to go on is a hostname and the fact that it runs Linux.
+### An emulation in practice
 
-One of the first things I usually do on an unfamiliar system is look at the environment variables. They can tell me quite a bit about how the application is configured and which other services are available. In this case, Ran picks up on a few Kubernetes services and figures out I'm in a pod. If you pause there, you'll see a question mark next to the namespace. I still don't know which service account the pod uses either.
+In the video below I operate Ran to emulate an attack on a Kubernetes cluster running in an [iximiuz Labs](https://labs.iximiuz.com/) playground.
+I start by setting up my command and control (C2) infrastructure. When the first system connects, all I have to go on is a hostname and the fact that it runs Linux.
+
+One of the first things I usually do on an unfamiliar system is look at the environment variables because they often hold juicy information about the application's configuration and which other services are available.
+In this case, Ran picks up on a few Kubernetes services and figures out I'm in a pod. If you pause there, you'll see a question mark next to the namespace in the entity window on the right. I still don't know which service account the pod uses either.
 
 <CampaignSteps view="knowledge" />
 
-A little further in, my first attempt to check the service account's permissions fails. I'd taken for granted that `kubectl` would be there. It wasn't, so the check never even reached the Kubernetes API.
+A little further in, my first attempt to check the service account's permissions fails. In demos you often see people just reach for `kubectl`. In my case it wasn't installed, so I had to download it first, which is another signal for defenders.
 
-By the end of the recording, I know what the service account can do. If I only looked at the final graph, I'd miss the failed attempt entirely.
+By the end of the recording, I know what the service account can do. If I only looked at the attack graph, I'd miss out on a lot of signals an attacker generates.
 
-I'm making all the decisions in that recording, but from the start I wanted to experiment with automating that part. For a planner to choose among the techniques I'd collected, it would need to know when each one applied and what it could expect to learn from it.
+### Anatomy of an action in Ran
 
-Those were also two things I'd want to know myself when revisiting a technique six months later. As my collection grew, the last thing I wanted was to maintain my own notes and a separate set of rules for the planner. I wanted to write it down once and use it for both.
+As my collection grew, I wanted to turn my notes on each technique into a building block I could reuse across emulations. Coming from software engineering, I thought of each action as a function with well-defined inputs and outputs. That's what led me to **attack as code**. To keep each action self-contained, I put the procedures in the same YAML file where I document when to use them and what to expect back.
 
-### Anatomy of a Ran action
+Take *Get Pods*, for example.
 
-I got the idea of describing actions in terms of *preconditions* and *effects* from the [chapter on logical agents](https://aima.cs.berkeley.edu/4th-ed/pdfs/newchap07.pdf) in *Artificial Intelligence: A Modern Approach* (Chapter 7). The agents I had in mind back then could use logical inference to decide what to do next without an LLM.
+```text
+getPods(identity, namespace) → List<Pod>
+```
 
-Chapter 11 on automated planning has a nice example of this. Before a plane can fly from one airport to another, it has to be at the departure airport. Afterwards it's at the destination. In Ran I also use effects to describe what the agent learns. For a read-only action like *Get Pods*, the effect I care about is adding the pods from the response to the agent's knowledge graph.
+However, the function signature alone doesn't tell me when I can use this action or how its result affects my knowledge of the environment.
+I looked into how automated planners describe actions and borrowed the terminology from [Chapter 11 of AIMA](https://aima.cs.berkeley.edu/index.html). The identity needs permission to list pods in that namespace (a [precondition](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/preconditions.md)).
 
-For me, **attack as code** means keeping each action mostly self-contained. With its preconditions, procedures and effects in one YAML file, I can maintain and use my knowledge base without digging through Ran's code.
-
-Limiting the operator to those actions gave me a predictable way to run each step and check the result. It also gave a planner a set of actions to choose from. I'd still like the option to run the occasional shell command.
+The list of pods is the *output*. The expected [effect](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/effects.md) is that Ran adds those pods to its knowledge graph. Declaring the effect also tells Ran which parser to use for the response.
 
 Here's a shortened version of Ran's [Get Pods action](https://github.com/Magier/Ran/blob/fc8cf721437f672ab9a888415e26a40436937062/armory/TTPs/Discovery/get_pods.yaml):
 <ActionGuide path="./armory/TTPs/Discovery/get_pods.yaml">
@@ -141,25 +151,23 @@ The two procedures in this example are a good illustration of how [MITRE ATT&CK 
 
 - **Tactic.** My goal is *Discovery*. I'm trying to learn more about the environment I've landed in.
 - **Technique.** I do that by enumerating resources in the cluster.
-- **Procedure.** This is how I carry out the technique. The first procedure in the YAML runs `kubectl`. The second describes the API request in `k8s_request` and leaves it to Ran to turn that into a command. That's why you won't see either of the two HTTP clients I currently support, `curl` and `wget`, in the definition.
+- **Procedure.** This is how I carry out the technique. The first procedure in the YAML runs `kubectl`. The second describes the API request in `k8s_request` and leaves it to Ran to turn that into an HTTP request using supported tools (e.g. `wget` or `curl`).
 
-In Ran I only need to define *Get Pods* once. Both procedures require the same permission and have the same expected [effect](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/effects.md). Whichever one I use, I expect Ran to add the pods from the response to the graph.
+Whichever procedure I use, the precondition and the expected effect stay the same.
 
 <Aside title="A note for detection engineers">
 
 It's easy to overfit a detection rule to the procedure you used to test it. If my rule alerts on a `kubectl get pods` command line, I can run the first procedure and happily tick off T1613 on my coverage map.
 
-The second procedure makes the same request without ever starting `kubectl`. This is where I'd compare the command Ran actually executed with what showed up in the Kubernetes audit logs.
+The second procedure never starts `kubectl`. I'd compare the command Ran executed with the API audit event.
 
 </Aside>
 
-The YAML also doubles as executable documentation. Six months after watching a demo, I can try both procedures again and check what actually made it into the graph. If I can see a pod in the output but it's missing from the graph, I've got a bug to investigate even though the request succeeded.
+The YAML also doubles as executable documentation. Six months after watching a demo, I can simply try both procedures again and check what still works.
 
 ### Using preconditions to narrow the action space
 
-The more techniques I collected, the less interested I was in seeing all of them every time I selected a target. I wanted Ran to use what it had already learned about the environment to narrow down my choices. I had the same thing in mind for a planner deciding what to do next.
-
-Take the [Linux system from the recording](#from-atomic-tests-to-full-engagements). I can leave the same target selected and watch the list of available actions change.
+The larger my collection got, the less I wanted to scroll through it every time I selected a target. Watch the action menu for the [Linux system in the recording](#an-emulation-in-practice). The selection stays the same while the menu changes.
 
 <CampaignSteps view="actions" />
 
@@ -167,9 +175,7 @@ Identifying the system as a pod is an *effect* of reading the environment in thi
 
 I can add a new action requiring a pod without touching the code that reads the environment variables. And if Ran figures out I'm in a pod some other way, the same precondition is satisfied.
 
-Of course, just because Ran offers me an action doesn't mean it'll work. Take the failed permission check in the recording. I learned that `kubectl` was missing, but I still knew nothing about the service account's permissions.
-
-I didn't want to spell out every way a procedure could fail in each YAML file. Alongside the effects I define for individual actions, Ran has shared error handling for missing binaries, rejected credentials and permission errors.
+An action can still fail after it passes the filter. In the recording, the missing `kubectl` binary told me nothing about the service account's permissions. Ran handles common failures like missing binaries, rejected credentials and permission errors across actions, so I don't have to describe them in every YAML file.
 
 One thing I didn't want to lose was the option to try something. At a terminal I'd probably try listing pods even if I didn't know whether I had permission. Some of Ran's [precondition checks](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/preconditions.md) leave that choice to the operator when the answer is still unknown.
 
@@ -179,7 +185,7 @@ Each action can include indicators of compromise and ways to detect it. After a 
 
 In February 2025 I added an [Attack Flow export](https://github.com/Magier/Ran/commit/16bcd6a21985d409de868196d427f1be700ec43e) to the Go version of Ran. The idea was to feed the recorded sequence and its observables into defensive tooling and look for gaps in detection coverage. I didn't get very far with the gap analysis, and I haven't ported the export to Rust.
 
-However, I did get to compare notes with Constanze Rödig as part of her work on an adaptive SOC. She used Ran for the emulation and her own tooling for detection. You can see both sides in the [KubeCon Europe 2026 tutorial we gave with Teodor Janez Podobnik](https://www.youtube.com/watch?v=VA-ne25QX9g). We used eBPF to observe the activity as it happened, independently of the Attack Flow export.
+Constanze Rödig and I gave two workshops together as part of our collaboration on her adaptive SOC project. We used Ran for the emulation and her tooling for detection. You can see what we observed with eBPF in the [KubeCon Europe 2026 tutorial we gave with Teodor Janez Podobnik](https://www.youtube.com/watch?v=VA-ne25QX9g). That work was independent of the Attack Flow export.
 
 <details>
 <summary>Why I switched to Rust</summary>
@@ -194,26 +200,21 @@ I wanted to keep the single binary, and Rust let me model those distinctions in 
 
 ## Separating Ran from the operator
 
-So far I've been the one deciding what to do next. But very little of what Ran does depends on me being the operator.
-
-Ran checks the preconditions of each action against the campaign graph to work out which actions apply to a given target. The operator picks one. Ran executes it and updates the graph with what it learns.
-
-I made that split deliberately from the start. I wanted to be able to swap out the decision-maker without having to rewrite my collection of Kubernetes techniques.
+In the recording I made every decision myself. From the start, I wanted to be able to swap out the operator without rewriting my collection of Kubernetes techniques.
 
 <OperatorModel />
 
 - **April 2024.** Ran already [tracked relationships between the entities I'd discovered](https://github.com/Magier/Ran/blob/79067bfb4ee7481c0822a96c5b9dd0e21e015b32/c2/src/services/campaign.py#L63-L85). I chose each action myself.
 - **February 2025.** I [wrote down the division of responsibilities](https://github.com/Magier/Ran/blob/b204bbaaf1c1773fbe418f07a0b1f5808767e9d1/README.md#L39-L51). I wanted to try runbooks, behavior trees, GOAP, reinforcement learning and even active inference. LLMs were already on the list. I still haven't implemented GOAP.
 - **Mid-2025.** I exposed Ran's API as tools through a Model Context Protocol (MCP) server and tried handing the decisions to an off-the-shelf agent. (At the [Cloud Native Linz meetup](https://www.youtube.com/watch?v=Bs9ndXt7DZY&t=1550s) in July, someone asked me if I was trying to automate pentesting. The recording is in German.)
-- **2026.** I tried [Jev](https://github.com/Magier/Jev-Ran), a decision model that picks from a set of options. My biggest takeaway from those early runs was how much work went into the harness just to give Jev the right choices and context for each decision.
 
-In the MCP experiment, I'd given the agents a tool to ask Ran which actions were available for a particular target, given what we'd learned so far. They often didn't use it when deciding what to do next, and the order in which they called the tools made little sense to me. I kept having to reconstruct the campaign state for them. That left little room for caching and got expensive.
+  I'd given the agents a tool to ask Ran which actions were available for a particular target. They often skipped it and called tools in an order that made little sense to me. I also kept having to reconstruct the campaign state for them.
 
-In those early experiments I had better luck with a small harness that kept track of the relevant state and supplied the available actions for the current target. I had another talk coming up and put the experiment aside, so I never found out how well it would have worked in other environments.
+  I had better luck with a small harness that kept track of the relevant state and supplied the available actions directly. I had another talk coming up and put the experiment aside before trying it in other environments.
 
-With Binnacle I'd given myself a view of the whole cluster. With MCP I'd gone to the trouble of building up exactly the knowledge I wanted the attacker to have, then left it up to the agent to work out how to retrieve it.
+- **2026.** I tried [Jev](https://github.com/Magier/Jev-Ran), a decision model that picks from a set of options. Jev made sensible individual choices, but it kept getting stuck in loops, repeating the same actions. I underestimated how much work would go into the harness around the model.
 
-## I've been overfitting too
+## I've been overfitting
 
 I use [iximiuz Labs](https://labs.iximiuz.com/) a lot when developing Ran. Getting a cluster to experiment with is the easy part for me these days. Coming up with enough *different things to try* in those clusters is where I'm stuck.
 

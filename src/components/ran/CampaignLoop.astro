@@ -1,0 +1,46 @@
+<figure class="loop" aria-label="How Ran and the operator work together">
+  <div class="flow">
+    <div>Campaign <br/>graph</div>
+    <div>Applicable <br/>actions</div>
+    <div class="operator">Operator <br/>chooses</div>
+    <div>Ran runs <br/>the action</div>
+  </div>
+  <figcaption><span>Ran updates the graph with what it learns</span></figcaption>
+</figure>
+<style>
+  .loop {
+    position:relative; container-type:inline-size;
+    margin:1.5rem 0;
+    font-size:.9rem;
+    line-height:1.35;
+    text-align:center;
+    --gap:clamp(1.25rem,4cqi,2rem);
+  }
+  .flow {display:grid; grid-template-columns:repeat(4,1fr); gap:var(--gap)}
+  .flow div {position:relative; padding:.55rem .2rem; background:var(--surface); border:1px solid var(--line); border-radius:6px}
+  .flow .operator {border-color:var(--accent); color:var(--accent); font-weight:600}
+  .flow div + div::before {
+    content:'→'; position:absolute; right:100%; top:50%; transform:translateY(-50%);
+    width:var(--gap); color:var(--muted); font:1.1rem/1 system-ui;
+  }
+  figcaption {
+    position:relative; display:flex; justify-content:center; align-items:flex-end;
+    margin:0 calc((100% - 3 * var(--gap)) / 8) .75rem; padding:0; height:1.6rem;
+    border:1px solid var(--muted); border-top:0; border-radius:0 0 6px 6px;
+    color:var(--muted); font-size:.85rem;
+  }
+  figcaption span {background:var(--bg); padding:0 .55rem; transform:translateY(50%)}
+  figcaption::before {
+    content:''; position:absolute; left:-4px; top:1px; width:6px; height:6px;
+    border:solid currentColor; border-width:1px 0 0 1px; transform:rotate(45deg);
+  }
+  @container (max-width: 30rem) {
+    .flow {grid-template-columns:1fr; gap:1.15rem; width:57%}
+    .flow br {display:none}
+    .flow div {padding:.45rem .15rem}
+    .flow div + div::before {content:'↓'; right:50%; top:-.625rem; transform:translate(50%,-50%)}
+    figcaption {position:absolute; inset:10% 1% 10% 57%; height:auto; margin:0; border:1px solid; border-left:0; border-radius:0 6px 6px 0; align-items:center}
+    figcaption::before {top:-4px; left:1px; transform:rotate(-45deg)}
+    figcaption span {transform:none; padding:0 .35rem}
+  }
+</style>

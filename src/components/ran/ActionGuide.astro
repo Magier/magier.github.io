@@ -115,6 +115,8 @@ const sections = [
 
 <style>
   ran-action-guide { display:block; margin:1.5rem 0; counter-reset:yaml-line; }
+  :global(p:has(+ ran-action-guide)) { margin-bottom:.4rem; }
+  :global(p) + ran-action-guide { margin-top:0; }
   .part { position:relative; background:#24292e; }
   .titlebar {
     display:flex; align-items:center; gap:1rem; padding:.7rem 1rem;
