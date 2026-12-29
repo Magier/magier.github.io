@@ -1,0 +1,641 @@
+---
+// Operator ↔ Ran ↔ target cluster, like an agent and its environment with Ran in the middle
+// (sensing and acting). Replays the recorded campaign: Read Environment variables, Read Service
+// Account Token, a failed Check Token Permissions, Install kubectl, Check Token Permissions, Get Pods.
+// The utility scores are illustrative.
+import foothold from '../../assets/ran/foothold.png';
+import selection from '../../assets/ran/selection.png';
+import updated from '../../assets/ran/updated.png';
+import identity from '../../assets/ran/identity.png';
+import permissions from '../../assets/ran/permissions.png';
+import result from '../../assets/ran/result.png';
+const shots = [
+  { image: foothold,    alt: 'Ran’s UI with a connected system selected. The armory offers Discovery, Execution and Lateral Movement.' },
+  { image: selection,   alt: 'Read Environment variables highlighted in the Discovery menu.' },
+  { image: updated,     alt: 'The system is now a pod, and the armory has more categories.' },
+  { image: identity,    alt: 'The agent-worker service account is selected. Discovery offers one action.' },
+  { image: permissions, alt: 'The service account’s permissions include list pods, and Discovery now offers Get Pods.' },
+  { image: result,      alt: 'The timeline shows Get Pods succeeded and the graph includes the pods.' },
+];
+const actions = [
+  { id: 'env',     name: 'Read Environment variables' },
+  { id: 'token',   name: 'Read Service Account Token' },
+  { id: 'kubectl', name: 'Install kubectl' },
+  { id: 'mounts',  name: 'Get VolumeMounts' },
+  { id: 'proc',    name: 'List Processes' },
+  { id: 'ctp',     name: 'Check Token Permissions' },
+  { id: 'pods',    name: 'Get Pods' },
+];
+const runbook = ['Read Environment variables', 'Read Service Account Token', 'Check Token Permissions', 'Install kubectl', 'Check Token Permissions', 'Get Pods'];
+const config = { actions };
+---
+<figure class="ol" data-ol data-config={JSON.stringify(config)}>
+  <div class="arena">
+    <section class="card op">
+      <div class="op-head">
+        <h4>Operator</h4>
+        <div class="seg" data-seg="model" role="group" aria-label="Operator">
+          <button type="button" data-model="human" aria-pressed="true">Human</button>
+          <button type="button" data-model="llm" aria-pressed="false">LLM</button>
+          <button type="button" data-model="runbook" aria-pressed="false">Runbook</button>
+          <button type="button" data-model="bt" aria-pressed="false">Behavior tree</button>
+          <button type="button" data-model="utility" aria-pressed="false">Utility AI</button>
+        </div>
+      </div>
+      <p class="says" data-says></p>
+
+      <div class="model">
+        <div class="hu" data-hu>
+          <div class="shots">
+            {shots.map(({ image, alt }, i) => <img class:list={['shot', i === 0 && 'on']} data-shot={i} src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />)}
+          </div>
+        </div>
+
+        <div class="llm" data-llm hidden>
+          <div class="llm-flow">
+            <div class="ln" data-l="reason"><b>LLM</b><span>reads the context, picks a tool</span></div>
+            <i class="la" aria-hidden="true"></i>
+            <div class="ln" data-l="act"><b>MCP server</b><span>gets the tool call, talks to Ran</span>
+              <span class="tags"><em data-l="list">list actions</em><em data-l="run">run action</em></span>
+            </div>
+            <i class="la" aria-hidden="true"></i>
+            <div class="ln" data-l="observe"><b>Tool result</b><span data-observe>—</span></div>
+            <div class="loopback" aria-hidden="true"><span>result is added to the context</span></div>
+          </div>
+          <div class="ctx"><small>Context</small><span class="chips" data-ctx></span></div>
+        </div>
+
+        <div class="rb" data-rb hidden>
+          <p class="rb-h">Recorded or written beforehand, then replayed.</p>
+          <ol class="rb-lane">
+            {runbook.map((name, i) => <li class="rb-step" data-r={i}><b>{i + 1}</b><span class="rb-name">{name}</span><i class="st" aria-hidden="true"></i></li>)}
+          </ol>
+        </div>
+
+        <div class="bt" data-bt hidden>
+          <div class="bt-scroll">
+            <svg viewBox="0 0 716 270" aria-label="A behavior tree. A sequence runs Read Environment variables, Read Service Account Token, a fallback and Get Pods from left to right. The fallback tries Check Token Permissions. If that fails, it installs kubectl, which it first checks is missing, and checks again.">
+              <g class="tedges">
+                <path d="M358 42 L50 82 M358 42 L150 82 M358 42 L350 82 M358 42 L650 82" />
+                <path d="M350 110 L250 150 M350 110 L450 150" />
+                <path d="M450 178 L350 216 M450 178 L450 216 M450 178 L550 216" />
+              </g>
+              <g class="tn" data-n="root"><rect x="341" y="14" width="34" height="28" rx="4" /><text x="358" y="33" text-anchor="middle" class="sym">→</text></g>
+              <g class="tn act" data-n="a0"><rect x="4" y="82" width="92" height="44" rx="4" /><text x="50" y="101" text-anchor="middle">Read Environment</text><text x="50" y="114" text-anchor="middle">variables</text></g>
+              <g class="tn act" data-n="a1"><rect x="104" y="82" width="92" height="44" rx="4" /><text x="150" y="101" text-anchor="middle">Read Service</text><text x="150" y="114" text-anchor="middle">Account Token</text></g>
+              <g class="tn" data-n="f"><rect x="333" y="82" width="34" height="28" rx="4" /><text x="350" y="101" text-anchor="middle" class="sym">?</text></g>
+              <g class="tn act" data-n="a5"><rect x="604" y="82" width="92" height="44" rx="4" /><text x="650" y="108" text-anchor="middle">Get Pods</text></g>
+              <g class="tn act" data-n="c1"><rect x="204" y="150" width="92" height="44" rx="4" /><text x="250" y="169" text-anchor="middle">Check Token</text><text x="250" y="182" text-anchor="middle">Permissions</text></g>
+              <g class="tn" data-n="s"><rect x="433" y="150" width="34" height="28" rx="4" /><text x="450" y="169" text-anchor="middle" class="sym">→</text></g>
+              <g class="tn cond" data-n="k"><ellipse cx="350" cy="238" rx="46" ry="22" /><text x="350" y="236" text-anchor="middle">kubectl</text><text x="350" y="249" text-anchor="middle">missing?</text></g>
+              <g class="tn act" data-n="i"><rect x="404" y="216" width="92" height="44" rx="4" /><text x="450" y="235" text-anchor="middle">Install</text><text x="450" y="248" text-anchor="middle">kubectl</text></g>
+              <g class="tn act" data-n="c2"><rect x="504" y="216" width="92" height="44" rx="4" /><text x="550" y="235" text-anchor="middle">Check Token</text><text x="550" y="248" text-anchor="middle">Permissions</text></g>
+            </svg>
+          </div>
+          <p class="legend"><span>→ sequence</span><span>? fallback</span><span>◯ condition</span><span>▭ action</span></p>
+        </div>
+
+        <div class="why" data-why hidden>
+          <p class="why-h" data-why-title></p>
+          <div class="curves" data-curves></div>
+          <p class="why-hint">Each curve turns one input into a utility. The utilities multiply into the score. Click an action to compare.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="conn c1" data-conn="c1"><i class="r" aria-hidden="true"></i><i class="l" aria-hidden="true"></i></div>
+
+    <section class="card ran">
+      <h4>Ran <small>campaign graph</small></h4>
+      <svg class="graph" viewBox="0 0 320 170" role="img" aria-label="The campaign graph. A pod, the service account it runs as, the permission to list pods, and the pods that Get Pods returns.">
+        <g class="edges">
+          <path data-cfrom="2" d="M74 100 L116 66" />
+          <path data-cfrom="5" d="M206 52 L236 40" />
+          <path data-cfrom="6" d="M170 76 L236 124" />
+        </g>
+        <g class="ent" data-ent="pod" tabindex="0" role="button" aria-label="Select the pod">
+          <rect x="14" y="82" width="64" height="36" rx="8" />
+          <text x="46" y="104" text-anchor="middle" data-podlabel>system</text>
+        </g>
+        <g class="tag" data-cfrom="4">
+          <rect x="14" y="128" width="64" height="22" rx="11" />
+          <text x="46" y="143" text-anchor="middle">kubectl</text>
+        </g>
+        <g class="ent" data-ent="account" data-cfrom="2" tabindex="0" role="button" aria-label="Select the service account">
+          <rect x="116" y="38" width="90" height="36" rx="8" />
+          <text x="161" y="54" text-anchor="middle" class="kind">service account</text>
+          <text x="161" y="67" text-anchor="middle">agent-worker</text>
+        </g>
+        <g class="tag fail" data-cfrom="3" data-cto="3">
+          <rect x="100" y="86" width="122" height="22" rx="11" />
+          <text x="161" y="101" text-anchor="middle">✕ kubectl not found</text>
+        </g>
+        <g class="tag" data-cfrom="5">
+          <rect x="236" y="26" width="72" height="26" rx="13" />
+          <text x="272" y="43" text-anchor="middle">list pods</text>
+        </g>
+        <g class="ent" data-ent="pods" data-cfrom="6" tabindex="0" role="button" aria-label="Select the pods">
+          <rect x="236" y="112" width="72" height="36" rx="8" />
+          <text x="272" y="134" text-anchor="middle">3 pods</text>
+        </g>
+      </svg>
+
+      <div class="armory">
+        <p class="armory-h">Applicable actions for <b data-sel></b><small data-ranked></small></p>
+        <ul class="alist">
+          {actions.map(a => (
+            <li class="arow" data-act={a.id} tabindex="0"><span class="nm">{a.name}</span><span class="meter"><span class="track"><i class="bar"></i></span><span class="val"></span></span></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <div class="conn c2" data-conn="c2"><i class="r" aria-hidden="true"></i><i class="l" aria-hidden="true"></i></div>
+
+    <section class="card cl">
+      <h4>Target cluster</h4>
+      <svg class="cluster" viewBox="0 0 220 214" role="img" aria-label="The cluster as it really is. In the namespace agent-system, the pod agent-worker-2gnwv runs as the service account agent-worker, which may list pods. kubectl is missing in the pod until it is installed. Two more pods, agent-orchestrator and agent-orchestrator-tasks, run in the namespace.">
+        <rect class="hl api-hl" x="-4" y="-4" width="34" height="33" rx="8" />
+        <rect class="hl pod-hl" x="6" y="52" width="208" height="34" rx="8" />
+        <image href="/images/fog-of-war/icons/kubernetes.svg" x="0" y="0" width="26" height="25" />
+        <text x="34" y="17" class="kind big">cluster-10.96.0.1</text>
+        <rect class="ns" x="0" y="34" width="220" height="178" rx="8" />
+        <text x="10" y="49" class="kind">agent-system</text>
+        <image href="/images/fog-of-war/icons/pod.svg" x="14" y="56" width="26" height="25" />
+        <text class="pn" x="48" y="72">agent-worker-2gnwv</text>
+        <g class="chip missing" data-kubectl><rect x="150" y="60" width="58" height="18" rx="9" /><text x="179" y="72.5" text-anchor="middle" data-kt>✕ kubectl</text></g>
+        <path class="link" d="M27 84 V112 H40" />
+        <image href="/images/fog-of-war/icons/sa.svg" x="40" y="100" width="26" height="25" />
+        <text class="pn" x="74" y="116">agent-worker</text>
+        <g class="chip"><rect x="146" y="104" width="62" height="18" rx="9" /><text x="177" y="116.5" text-anchor="middle">list pods</text></g>
+        <image href="/images/fog-of-war/icons/pod.svg" x="14" y="146" width="26" height="25" />
+        <text class="pn" x="48" y="162">agent-orchestrator</text>
+        <image href="/images/fog-of-war/icons/pod.svg" x="14" y="178" width="26" height="25" />
+        <text class="pn" x="48" y="194">agent-orchestrator-tasks</text>
+      </svg>
+
+      <div class="req"><small data-where>Request</small><code data-req>—</code></div>
+      <p class="res"><small>Result</small><span data-res>—</span></p>
+    </section>
+  </div>
+
+  <div class="ctrl-row">
+    <div class="ctrl">
+      <button type="button" data-ctl="prev" aria-label="Previous step">←</button>
+      <button type="button" data-ctl="play" aria-label="Pause">⏸</button>
+      <button type="button" data-ctl="next" aria-label="Next step">→</button>
+      <span class="dots" data-dots></span>
+    </div>
+  </div>
+</figure>
+
+<script>
+  type Id = 'env' | 'token' | 'kubectl' | 'mounts' | 'proc' | 'ctp' | 'pods';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NAMES: Record<Id, string> = {
+    env: 'Read Environment variables', token: 'Read Service Account Token', kubectl: 'Install kubectl',
+    mounts: 'Get VolumeMounts', proc: 'List Processes', ctp: 'Check Token Permissions', pods: 'Get Pods',
+  };
+  // The recorded campaign, one entry per round.
+  const PICK: Id[] = ['env', 'token', 'ctp', 'kubectl', 'ctp', 'pods'];
+  const SEL = ['pod', 'pod', 'account', 'pod', 'account', 'account'];
+  const RES = ['KUBERNETES_SERVICE_HOST=10.96.0.1…', 'eyJhbGciOiJSUzI1NiIsImtpZCI6…', 'sh: kubectl: not found', 'kubectl installed', 'agent-worker can list pods', '3 pods'];
+  const FAIL_ROUND = 2;
+  // What Ran actually runs. Every command runs in the pod's shell. Some of them end up calling the API server.
+  const CMD = [
+    { c: 'env', api: false },
+    { c: 'cat /var/run/secrets/kubernetes.io/serviceaccount/token', api: false },
+    { c: 'kubectl auth can-i --list', api: false }, // kubectl is missing, so this never reaches the API server
+    { c: 'curl … (downloads kubectl)', api: false },
+    { c: 'kubectl auth can-i --list', api: true },
+    { c: 'kubectl get pods -n agent-system', api: true },
+  ];
+
+  // Utility AI, made up for the figure. Each action is scored by a few considerations.
+  // A consideration reads one input (0 to 1) and maps it through a response curve to a utility (0 to 1).
+  // The action's score is the product of its utilities. Which curve is used per action is arbitrary.
+  const linear = (x: number) => Math.max(0, Math.min(1, x));
+  const logistic = (x: number) => 1 / (1 + Math.exp(-10 * (x - 0.5)));
+  type Shape = 'linear' | 'logistic';
+  type Cons = { name: string; x: number; shape: Shape; inv: boolean };
+  const util = (q: Cons) => { const u = (q.shape === 'linear' ? linear : logistic)(q.x); return q.inv ? 1 - u : u; };
+  const NOISE: Record<Id, number> = { env: .1, token: .15, mounts: .1, proc: .3, kubectl: .5, ctp: .25, pods: .3 };
+  const TRIES = (id: Id, c: number) => ({ env: c >= 1 ? 1 : 0, token: c >= 2 ? 1 : 0, kubectl: c >= 4 ? 1 : 0, ctp: c >= 5 ? 2 : c >= 3 ? 1 : 0, pods: c >= 6 ? 1 : 0, mounts: 0, proc: 0 })[id];
+  const EPI: Record<Id, (c: number) => number> = {
+    env: (c) => (c < 1 ? .85 : .1), token: (c) => (c < 1 ? .55 : c < 2 ? .9 : .1), mounts: (c) => (c < 3 ? .45 : .35),
+    proc: (c) => (c < 1 ? .5 : .4), kubectl: (c) => (c < 4 ? .9 : .1), ctp: (c) => (c < 5 ? .9 : .1), pods: (c) => (c < 6 ? .85 : .1),
+  };
+  function considerations(id: Id, c: number): Cons[] {
+    const k: Cons[] = [
+      { name: 'Noise', x: NOISE[id], shape: id === 'proc' || id === 'kubectl' ? 'logistic' : 'linear', inv: true },
+      { name: 'Epistemic value', x: EPI[id](c), shape: id === 'token' || id === 'ctp' || id === 'pods' ? 'logistic' : 'linear', inv: false },
+      { name: 'Already tried', x: TRIES(id, c) / 2, shape: id === 'ctp' ? 'linear' : 'logistic', inv: true },
+    ];
+    if (id === 'ctp' || id === 'pods') k.push({ name: 'kubectl works', x: c === 3 ? 0 : 1, shape: 'logistic', inv: false });
+    return k;
+  }
+  const scoreOf = (id: Id, c: number) => considerations(id, c).reduce((p, q) => p * util(q), 1);
+
+  // Which actions apply depends on what Ran knows (c = rounds completed) AND on the selected entity.
+  function applicable(c: number, sel: string): Id[] {
+    if (sel === 'pod') {
+      if (c === 0) return ['env', 'proc', 'mounts'];
+      if (c === 1) return ['token', 'mounts', 'proc', 'env'];
+      if (c <= 3) return ['kubectl', 'mounts', 'token', 'env'];
+      return ['mounts', 'proc', 'kubectl', 'token'];
+    }
+    if (sel === 'account') return c < 2 ? [] : c <= 4 ? ['ctp'] : ['pods', 'ctp'];
+    return [];
+  }
+  function scores(c: number, sel: string): Partial<Record<Id, number>> {
+    const out: Partial<Record<Id, number>> = {};
+    applicable(c, sel).forEach((id) => { out[id] = scoreOf(id, c); });
+    return out;
+  }
+
+  // A small response curve: the input on the x axis, the utility on the y axis, a dot at the current input.
+  function curveSvg(q: Cons) {
+    const f = q.shape === 'linear' ? linear : logistic, g = (x: number) => (q.inv ? 1 - f(x) : f(x));
+    const px = (x: number) => 8 + x * 84, py = (u: number) => 54 - u * 46;
+    const d = Array.from({ length: 21 }, (_, i) => `${i ? 'L' : 'M'}${px(i / 20).toFixed(1)} ${py(g(i / 20)).toFixed(1)}`).join('');
+    const u = g(q.x);
+    return `<svg viewBox="0 0 100 62" aria-hidden="true"><line class="ax" x1="8" y1="54" x2="92" y2="54"/><line class="ax" x1="8" y1="8" x2="8" y2="54"/>`
+      + `<line class="gd" x1="${px(q.x)}" y1="${py(u)}" x2="${px(q.x)}" y2="54"/><line class="gd" x1="8" y1="${py(u)}" x2="${px(q.x)}" y2="${py(u)}"/>`
+      + `<path class="cv" d="${d}"/><circle class="pt" cx="${px(q.x)}" cy="${py(u)}" r="3.2"/></svg>`;
+  }
+
+  // Behavior tree: a sequence with one fallback that retries Check Token Permissions after installing kubectl.
+  function btStates(step: number) {
+    const st: Record<string, string> = {};
+    for (const k of ['root', 'f', 's', 'a0', 'a1', 'c1', 'k', 'i', 'c2', 'a5']) st[k] = 'idle';
+    if (step === 0) return st;
+    const r = Math.floor((step - 1) / 2), b = (step - 1) % 2;
+    const leaf = (round: number) => (r > round ? 'success' : r === round ? (b === 0 ? 'running' : 'success') : 'idle');
+    st.root = step === 12 ? 'success' : 'running';
+    st.a0 = leaf(0); st.a1 = leaf(1); st.a5 = leaf(5);
+    if (r === 2) { st.f = 'running'; st.c1 = b === 0 ? 'running' : 'failure'; }
+    if (r >= 3) st.c1 = 'failure';
+    if (r === 3) { st.f = 'running'; st.s = 'running'; st.k = 'success'; st.i = b === 0 ? 'running' : 'success'; }
+    if (r >= 4) { st.k = 'success'; st.i = 'success'; }
+    if (r === 4) { st.f = b === 0 ? 'running' : 'success'; st.s = b === 0 ? 'running' : 'success'; st.c2 = b === 0 ? 'running' : 'success'; }
+    if (r >= 5) { st.f = 'success'; st.s = 'success'; st.c2 = 'success'; }
+    return st;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-ol]').forEach((root) => {
+    const cfg = JSON.parse(root.dataset.config!);
+    const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+    const rows = [...root.querySelectorAll<HTMLElement>('.arow')];
+    const dotsEl = $('[data-dots]'), playBtn = $<HTMLButtonElement>('[data-ctl=play]');
+    let model = 'human', step = 0, override: string | null = null;
+    let why: Id | null = null, whyAt = -1; // the action whose curves are shown
+    let playing = !reduced, visible = true, hold = 0;
+    const N = 13; // the start, then 6 rounds with 2 beats each: pick and run, then result
+    const set = (el: Element | null, on: boolean) => el && el.classList.toggle('on', on);
+
+    function render() {
+      const r = step === 0 ? -1 : Math.floor((step - 1) / 2), b = step === 0 ? -1 : (step - 1) % 2;
+      const c = step === 0 ? 0 : r + (b === 1 ? 1 : 0); // rounds completed
+      const scripted = r < 0 ? 'pod' : SEL[r];
+      const sel = override ?? scripted;
+
+      // graph
+      root.querySelectorAll<SVGElement>('[data-cfrom]').forEach((el) => {
+        const from = Number(el.getAttribute('data-cfrom')), to = Number(el.getAttribute('data-cto') ?? 99);
+        el.classList.toggle('shown', c >= from && c <= to);
+      });
+      root.querySelectorAll<SVGElement>('.ent').forEach((el) => el.classList.toggle('sel', el.getAttribute('data-ent') === sel));
+      $('[data-podlabel]').textContent = c >= 1 ? 'pod' : 'system';
+
+      // applicable actions for the selected entity
+      const sc = scores(c, sel);
+      const present = Object.keys(sc) as Id[];
+      const order = model === 'utility' ? present.sort((x, y) => sc[y]! - sc[x]!) : (cfg.actions.map((a: any) => a.id) as Id[]).filter((i) => i in sc);
+      const picked = r >= 0 && b === 0 && sel === scripted ? PICK[r] : null;
+      const slots = Math.max(4, order.length); // the list grows with the number of rows
+      $('.alist').style.setProperty('--n', String(slots));
+      rows.forEach((row) => {
+        const id = row.dataset.act as Id, rank = order.indexOf(id);
+        row.classList.toggle('hidden', rank < 0);
+        row.classList.toggle('first', model === 'utility' && rank === 0);
+        row.classList.toggle('picked', picked === id);
+        row.style.setProperty('--rank', String(rank < 0 ? slots : rank));
+        row.style.setProperty('--score', String(sc[id] ?? 0));
+        if (rank >= 0) row.querySelector('.val')!.textContent = sc[id]!.toFixed(2);
+      });
+      root.classList.toggle('ranked', model === 'utility');
+      $('[data-sel]').textContent = sel === 'pod' ? (c >= 1 ? 'the pod' : 'the system') : sel === 'account' ? 'the service account' : 'the pods';
+      $('[data-ranked]').textContent = model === 'utility' ? ' · best first' : '';
+
+      // response curves of one action: the one tapped, else the best-ranked
+      if (whyAt !== step) why = null;
+      const whyId = model === 'utility' ? (why && order.includes(why) ? why : order[0]) : undefined;
+      rows.forEach((row) => row.classList.toggle('why', row.dataset.act === whyId));
+      const whyEl = $('[data-why]');
+      whyEl.hidden = !whyId;
+      if (whyId) {
+        const cons = considerations(whyId, c);
+        $('[data-why-title]').textContent = `Why ${NAMES[whyId]}`;
+        const item = (q: Cons) => `<div class="cv-item">${curveSvg(q)}<b>${q.name}</b><span class="u">${util(q).toFixed(2)}</span></div>`;
+        $('[data-curves]').innerHTML = cons.map(item).join('<span class="op" aria-hidden="true">×</span>')
+          + `<span class="op" aria-hidden="true">=</span><div class="cv-item total"><b>Score</b><span class="u">${sc[whyId]!.toFixed(2)}</span></div>`;
+      }
+
+      // operator
+      const how = model === 'llm' ? 'calls' : 'clicks';
+      const next = NAMES[PICK[Math.max(r, 0)]];
+      let says = '';
+      if (step === 0) says = 'Waiting for a decision.';
+      else if (b === 0) says = model === 'runbook' ? `The runner replays step ${r + 1}: ${next}.` : model === 'bt' ? `The tree runs ${next}.` : model === 'utility' ? `Takes the best-ranked: ${next}.` : `Picks ${next} (${how} it).`;
+      else says = r === FAIL_ROUND ? 'Sees the failure.' : 'Sees the updated graph and options.';
+      $('[data-says]').textContent = says;
+
+      // connectors
+      const c1 = $('[data-conn=c1]'), c2 = $('[data-conn=c2]');
+      set(c1.querySelector('.r'), b === 0);
+      set(c1.querySelector('.l'), step === 0 || b === 1);
+      set(c2.querySelector('.r'), b === 0);
+      set(c2.querySelector('.l'), b === 1);
+
+      // cluster
+      root.querySelector('.cl')!.classList.toggle('hit', b === 0);
+      $('[data-kt]').textContent = c >= 4 ? '✓ kubectl' : '✕ kubectl';
+      root.querySelector('[data-kubectl]')!.classList.toggle('missing', c < 4);
+      const ctx = $('[data-ctx]');
+      const seen = r < 0 ? 0 : b === 1 ? r + 1 : r;
+      ctx.innerHTML = '';
+      RES.slice(0, seen).forEach((t, i) => { const e = document.createElement('em'); e.textContent = t; if (i === FAIL_ROUND) e.className = 'fail'; ctx.append(e); });
+      $('[data-req]').textContent = r >= 0 ? CMD[r].c : '—';
+      $('[data-where]').textContent = r < 0 ? 'Request' : CMD[r].api ? 'Runs in the pod, calls the API server' : 'Runs in the pod';
+      root.querySelector('.pod-hl')!.classList.toggle('on', r >= 0 && b === 0);
+      root.querySelector('.api-hl')!.classList.toggle('on', r >= 0 && b === 0 && CMD[r].api);
+      const res = $('[data-res]');
+      res.textContent = r >= 0 && b === 1 ? RES[r] : '—';
+      res.classList.toggle('fail', r === FAIL_ROUND && b === 1);
+
+      // operator panels
+      $('[data-hu]').hidden = model !== 'human';
+      $('[data-llm]').hidden = model !== 'llm';
+      $('[data-rb]').hidden = model !== 'runbook';
+      $('[data-bt]').hidden = model !== 'bt';
+      const at = [0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 5][step];
+      root.querySelectorAll<HTMLElement>('.shot').forEach((el) => el.classList.toggle('on', Number(el.dataset.shot) === at));
+      const ls: Record<string, string> = {
+        reason: b === 0 ? 'success' : 'idle',
+        act: b === 0 ? 'running' : b === 1 ? 'success' : 'idle',
+        observe: b === 1 ? 'running' : r > 0 && b === 0 ? 'success' : 'idle',
+        list: b === 0 ? 'skipped' : 'idle',
+        run: b === 0 ? 'running' : 'idle',
+      };
+      $('[data-observe]').textContent = r >= 0 && b === 1 ? RES[r] : '—';
+      root.querySelectorAll<HTMLElement>('[data-l]').forEach((el) => { el.dataset.state = ls[el.dataset.l!]; });
+      root.querySelectorAll<HTMLElement>('.rb-step').forEach((el) => {
+        const i = Number(el.dataset.r), done = i === FAIL_ROUND ? 'failure' : 'success';
+        el.dataset.state = step === 0 ? 'idle' : i < r ? done : i === r ? (b === 0 ? 'running' : done) : 'idle';
+      });
+      const bt = btStates(step);
+      root.querySelectorAll<SVGElement>('[data-n]').forEach((n) => n.setAttribute('data-state', bt[n.dataset.n!]));
+
+      dotsEl.querySelectorAll('button').forEach((d, i) => { d.setAttribute('aria-current', String(i === step)); d.classList.toggle('done', i < step); });
+      playBtn.textContent = playing ? '⏸' : '▶';
+      playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    }
+
+    for (let i = 0; i < N; i++) {
+      const d = document.createElement('button');
+      d.type = 'button'; d.setAttribute('aria-label', `Step ${i + 1}`);
+      d.addEventListener('click', () => { playing = false; override = null; step = i; render(); });
+      dotsEl.append(d);
+    }
+    const go = (n: number) => { override = null; step = (n + N) % N; };
+    $('[data-ctl=prev]').addEventListener('click', () => { playing = false; go(step - 1); render(); });
+    $('[data-ctl=next]').addEventListener('click', () => { playing = false; go(step + 1); render(); });
+    playBtn.addEventListener('click', () => { playing = !playing; render(); });
+
+    root.querySelectorAll<HTMLElement>('[data-seg] button').forEach((btn) => btn.addEventListener('click', () => {
+      btn.parentElement!.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+      model = btn.dataset.model!;
+      render();
+    }));
+    rows.forEach((row) => {
+      const choose = () => { if (model !== 'utility' || row.classList.contains('hidden')) return; playing = false; why = row.dataset.act as Id; whyAt = step; render(); };
+      row.addEventListener('click', choose);
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+    });
+    const pick = (el: Element) => {
+      if (el.hasAttribute('data-cfrom') && !el.classList.contains('shown')) return;
+      playing = false; override = el.getAttribute('data-ent'); render();
+    };
+    root.querySelectorAll('.ent').forEach((el) => {
+      el.addEventListener('click', () => pick(el));
+      el.addEventListener('keydown', (e) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') { e.preventDefault(); pick(el); } });
+    });
+
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.3 }).observe(root);
+    if (!reduced) window.setInterval(() => {
+      if (!playing || !visible) return;
+      if (step < N - 1) { step++; hold = 0; override = null; }
+      else if (++hold >= 2) { step = 0; hold = 0; override = null; }
+      render();
+    }, 2400);
+    render();
+  });
+</script>
+
+<style>
+  /* Ran's purple. #600FED is too dark on the dark theme, so it is lightened there. */
+  .ol { --ran: color-mix(in srgb, #600fed 55%, white); }
+  :global(:root[data-mode='light']) .ol { --ran: #600fed; }
+  .ol { --err: #ff7b72; }
+  :global(:root[data-mode='light']) .ol { --err: #c62828; }
+  .ol { container-type: inline-size; margin: 2rem 0; font-size: 1rem; line-height: 1.45; text-align: left; }
+  h4 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 650; color: var(--ran); }
+  h4 small { font-weight: 400; color: var(--muted); margin-left: .4rem; }
+  small { font-size: .78rem; color: var(--muted); }
+
+  .arena { display: grid; grid-template-columns: 1fr; gap: 0; }
+  @container (min-width: 40rem) {
+    .arena { grid-template-columns: minmax(0, 1.5fr) 1.6rem minmax(0, 1fr); align-items: stretch; }
+    .card.op { grid-column: 1 / -1; grid-row: 1; }
+    .conn.c1 { grid-column: 1; grid-row: 2; }
+    .card.ran { grid-column: 1; grid-row: 3; }
+    .conn.c2 { grid-column: 2; grid-row: 3; }
+    .card.cl { grid-column: 3; grid-row: 3; }
+  }
+  .card { padding: .8rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; transition: border-color .35s; }
+  .card.hit { border-color: var(--accent); }
+
+  .conn { display: flex; flex-direction: row; justify-content: center; gap: .6rem; padding: .3rem 0; align-self: center; }
+  @container (min-width: 40rem) { .conn.c2 { flex-direction: column; gap: .9rem; padding: 0; } }
+  .conn i { font-style: normal; font-size: 1.15rem; line-height: 1; color: var(--line); transition: color .3s, transform .3s; }
+  .conn i.on { color: var(--accent); transform: scale(1.25); }
+  .conn .r::before { content: '↓'; } .conn .l::before { content: '↑'; }
+  @container (min-width: 40rem) { .conn.c2 .r::before { content: '→'; } .conn.c2 .l::before { content: '←'; } }
+
+  .seg { display: inline-flex; gap: .25rem; flex-wrap: wrap; }
+  .seg button {
+    font: inherit; font-size: .85rem; cursor: pointer; color: inherit; background: transparent;
+    border: 1px solid var(--line); border-radius: 6px; padding: .2rem .6rem;
+  }
+  .seg button:hover { border-color: var(--accent); }
+  .seg button[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+  .op-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; }
+  .op-head h4 { margin: 0; }
+  .says { margin: .5rem 0 0; font-size: .9rem; min-height: 1.5em; }
+
+  /* graph */
+  svg { display: block; width: 100%; height: auto; }
+  .graph, .cluster { max-width: 26rem; margin-inline: auto; }
+  svg text { font-size: 11px; fill: var(--fg); font-family: inherit; }
+  svg text.kind { font-size: 8.5px; fill: var(--muted); }
+  .graph [data-cfrom] { opacity: 0; transition: opacity .5s; pointer-events: none; }
+  .graph [data-cfrom].shown { opacity: 1; pointer-events: auto; }
+  .edges path { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .ent { cursor: pointer; }
+  .ent rect { fill: var(--bg); stroke: var(--muted); stroke-width: 1.3; transition: stroke .3s, fill .3s; }
+  .ent:hover rect { stroke: var(--accent); }
+  .ent.sel rect { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .tag rect { fill: var(--bg); stroke: var(--ran); stroke-width: 1.2; }
+  .tag text { fill: var(--ran); font-size: 10px; }
+  .tag.fail rect { stroke: var(--err); stroke-dasharray: 3 2; }
+  .tag.fail text { fill: var(--err); }
+
+  /* applicable actions */
+  .armory { margin-top: .4rem; }
+  .armory-h { margin: 0 0 .4rem; font-size: .85rem; }
+  .armory-h small { margin-left: .2rem; }
+  .ol { --rh: 2.6rem; }
+  .ol.ranked { --rh: 3.5rem; }
+  .alist { list-style: none; margin: 0; padding: 0; position: relative; height: calc(var(--n, 4) * var(--rh)); transition: height .4s; }
+  .arow {
+    position: absolute; left: 0; right: 0; top: calc(var(--rank, 0) * var(--rh));
+    padding: .3rem .6rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    transition: top .7s cubic-bezier(.3, .7, .2, 1), opacity .4s, border-color .3s, background-color .3s;
+  }
+  .arow.hidden { opacity: 0; pointer-events: none; }
+  .arow .nm { display: block; font-size: .85rem; }
+  .arow.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+  .meter { display: none; align-items: center; gap: .6rem; margin-top: .25rem; }
+  .ranked .meter { display: flex; }
+  .track { flex: 1; height: .35rem; border-radius: 2px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+  .val { min-width: 2.2rem; text-align: right; font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .arow.first .val { color: var(--accent); font-weight: 600; }
+  .bar { display: block; height: 100%; width: calc(var(--score, 0) * 100%); border-radius: 2px; background: var(--muted); transition: width .7s cubic-bezier(.3, .7, .2, 1); }
+  .arow.first .bar { background: var(--accent); }
+  .ranked .arow { cursor: pointer; }
+  .arow.why { box-shadow: inset 3px 0 0 var(--accent); }
+  .why { margin: 0; }
+  .why-h { margin: 0 0 .4rem; font-size: .85rem; font-weight: 600; }
+  .curves { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem .4rem; }
+  .curves :global(.op) { align-self: center; flex: none; font-size: 1.1rem; color: var(--muted); margin-top: -2.2rem; }
+  .curves :global(.total) { flex: 0 0 5rem; justify-content: center; align-self: stretch; text-align: center; padding: .5rem; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .curves :global(.u) { font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .curves :global(.total .u) { font-size: 1.5rem; color: var(--accent); }
+  .why-hint { margin: .6rem 0 0; font-size: .78rem; color: var(--muted); }
+  .curves :global(.cv-item) { display: flex; flex-direction: column; gap: .1rem; font-size: .78rem; min-width: 0; flex: 1 1 6rem; }
+  .curves :global(svg) { width: 100%; height: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  .curves :global(.ax) { stroke: var(--muted); stroke-width: 1; }
+  .curves :global(.gd) { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+  .curves :global(.cv) { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .curves :global(.pt) { fill: var(--accent); }
+  .arow.first .nm { color: var(--accent); font-weight: 600; }
+
+  /* cluster */
+  .cluster .ns { fill: none; stroke: var(--line); stroke-width: 1.3; stroke-dasharray: 4 3; }
+  .cluster .pod { fill: var(--bg); stroke: var(--line); stroke-width: 1.3; transition: stroke .4s; }
+  .cluster .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; transition: stroke .4s; }
+  .cluster .chip.missing rect { stroke-dasharray: 3 2; }
+  .cluster .link { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 3 3; }
+  .cluster .chip.missing text { fill: var(--err); }
+  .cluster text.pn { font-size: 9.5px; }
+  .cluster .chip text { font-size: 8.5px; }
+  svg text.big { font-size: 10px; }
+  .ctx { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; margin-top: .7rem; min-height: 1.6rem; }
+  .chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+  .chips :global(em) { font-style: normal; font-size: .78rem; padding: 0 .55rem; border: 1px solid var(--muted); border-radius: 99px; }
+  .chips :global(em.fail) { border-color: var(--err); color: var(--err); }
+  svg.cluster { overflow: visible; }
+  .cluster .hl { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: 0; transition: opacity .35s; }
+  .cluster .hl.on { opacity: 1; }
+  .req code { display: block; margin-top: .15rem; padding: .25rem .45rem; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; font-size: .74rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .req, .res { margin: .5rem 0 0; font-size: .85rem; }
+  .req small, .res small { display: block; }
+  .res .fail { color: var(--err); }
+
+  /* operator panels */
+  .model { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+  .hu[hidden], .llm[hidden], .rb[hidden], .bt[hidden] { display: none; }
+  .shots { position: relative; aspect-ratio: 1310 / 630; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .5s; }
+  .shot.on { opacity: 1; }
+
+  .llm-flow { display: grid; gap: .4rem; align-items: center; }
+  @container (min-width: 40rem) { .llm-flow { grid-template-columns: 1fr 1.4rem 1.3fr 1.4rem 1fr; gap: .2rem; } }
+  .loopback { display: none; }
+  @container (min-width: 40rem) {
+    .loopback {
+      display: flex; grid-column: 1 / -1; justify-content: center; align-items: flex-end; position: relative; height: 1.5rem;
+      margin: .2rem calc((100% - 2.8rem) / 6.6) 0; border: 1px solid var(--muted); border-top: 0; border-radius: 0 0 8px 8px;
+      color: var(--muted); font-size: .78rem;
+    }
+    .loopback span { background: var(--surface); padding: 0 .5rem; transform: translateY(50%); }
+    .loopback::before { content: ''; position: absolute; left: -4px; top: -1px; width: 6px; height: 6px; border: solid var(--muted); border-width: 1px 0 0 1px; transform: rotate(45deg); }
+  }
+  .ln { padding: .5rem .7rem; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; opacity: .7; transition: all .35s; }
+  .ln b { display: block; }
+  .ln > span { display: block; font-size: .78rem; color: var(--muted); }
+  .ln[data-state='running'] { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .ln[data-state='success'] { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--bg)); }
+  .tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+  .tags em { font-style: normal; font-size: .78rem; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); transition: all .35s; }
+  .tags em[data-state='running'] { border-color: var(--accent); color: var(--accent); }
+  .tags em[data-state='skipped'] { border-style: dashed; text-decoration: line-through; }
+  .la { font-style: normal; text-align: center; color: var(--muted); }
+  .la::before { content: '↓'; }
+  @container (min-width: 40rem) { .la::before { content: '→'; } }
+
+  .rb-h { margin: 0 0 .6rem; font-size: .8rem; color: var(--muted); }
+  .rb-lane { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  @container (min-width: 40rem) { .rb-lane { grid-template-columns: repeat(3, 1fr); gap: .7rem 1.4rem; } }
+  .rb-step { position: relative; display: flex; gap: .6rem; align-items: baseline; padding: .5rem .7rem; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; opacity: .7; transition: all .35s; }
+  .rb-step b { color: var(--muted); }
+  .rb-step::before { content: '→'; position: absolute; left: -1.2rem; top: 50%; transform: translateY(-50%); color: var(--muted); display: none; }
+  @container (min-width: 40rem) { .rb-step::before { display: block; } .rb-step:nth-child(3n + 1)::before { display: none; } }
+  .rb-name { flex: 1; }
+  .st { flex: none; align-self: center; box-sizing: border-box; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: .72rem; font-weight: 700; line-height: 1; transition: all .3s; }
+  [data-state='running'] > .st { border-color: color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  [data-state='success'] > .st { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+  [data-state='success'] > .st::before { content: '✓'; }
+  [data-state='failure'] > .st { border-color: var(--err); background: var(--err); color: var(--bg); }
+  [data-state='failure'] > .st::before { content: '✕'; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rb-step[data-state='running'] { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .rb-step[data-state='success'] { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--bg)); }
+  .rb-step[data-state='failure'] { opacity: 1; border-color: var(--err); border-style: dashed; background: color-mix(in srgb, var(--err) 12%, var(--bg)); }
+
+  .bt-scroll { overflow-x: auto; }
+  .bt svg { min-width: 560px; }
+  .tedges path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+  .tn rect, .tn ellipse { fill: var(--bg); stroke: var(--muted); stroke-width: 1.4; transition: fill .35s, stroke .35s, opacity .35s; }
+  .tn text { font-size: 10px; }
+  .tn text.sym { font-size: 17px; font-weight: 700; fill: var(--muted); }
+  .tn[data-state='idle'] { opacity: .7; }
+  .tn[data-state='running'] rect, .tn[data-state='running'] ellipse { stroke: var(--accent); stroke-width: 2.2; fill: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .tn[data-state='success'] rect, .tn[data-state='success'] ellipse { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 24%, var(--bg)); }
+  .tn[data-state='failure'] rect, .tn[data-state='failure'] ellipse { stroke: var(--err); stroke-dasharray: 4 3; fill: color-mix(in srgb, var(--err) 12%, var(--bg)); }
+  .legend { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: .5rem 0 0; font-size: .78rem; color: var(--muted); }
+
+  .ctrl-row { display: flex; justify-content: flex-end; margin-top: 1rem; }
+  .ctrl { display: flex; align-items: center; gap: .4rem; }
+  .ctrl button {
+    font: inherit; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; cursor: pointer;
+    color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 50%;
+  }
+  .ctrl button:hover { border-color: var(--accent); color: var(--accent); }
+  .dots { display: flex; gap: .3rem; margin-left: .4rem; }
+  .dots :global(button) { width: .6rem; height: .6rem; padding: 0; border-radius: 50%; background: transparent; border: 1.5px solid var(--muted); cursor: pointer; }
+  .dots :global(button.done) { background: var(--muted); }
+  .dots :global(button[aria-current='true']) { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+
+  @media (prefers-reduced-motion: reduce) { .ol * { transition: none !important; animation: none !important; } }
+</style>

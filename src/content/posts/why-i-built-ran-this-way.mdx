@@ -13,7 +13,7 @@ tags:
 import { Image } from 'astro:assets';
 import kubehound from '../../assets/ran/kubehound.png';
 import CampaignSteps from '../../components/ran/CampaignSteps.astro';
-import OperatorModel from '../../components/ran/OperatorModel.astro';
+import OperatorLoop from '../../components/ran/OperatorLoop.astro';
 import Aside from '../../components/Aside.astro';
 import ActionGuide from '../../components/ran/ActionGuide.astro';
 import CampaignLoop from '../../components/ran/CampaignLoop.astro';
@@ -93,7 +93,7 @@ In this case, Ran picks up on a few Kubernetes services and figures out I'm in a
 
 A little further in, my first attempt to check the service account's permissions fails. In demos you often see people just reach for `kubectl`. In my case it wasn't installed, so I had to download it first, which is another signal for defenders.
 
-By the end of the recording, I know what the service account can do. If I only looked at the attack graph, I'd miss out on a lot of signals an attacker generates.
+Towards the end of the recording I pause on the service account's permissions before running *Get Pods*. If I only looked at the final graph, I'd miss the failed check and the download that preceded the successful one.
 
 ### Anatomy of an action in Ran
 
@@ -106,7 +106,7 @@ getPods(identity, namespace) → List<Pod>
 ```
 
 However, the function signature alone doesn't tell me when I can use this action or how its result affects my knowledge of the environment.
-I looked into how automated planners describe actions and borrowed the terminology from [Chapter 11 of AIMA](https://aima.cs.berkeley.edu/index.html). The identity needs permission to list pods in that namespace (a [precondition](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/preconditions.md)).
+I looked into how automated planners describe actions and borrowed the terminology from [Chapter 11 of AIMA](https://aima.cs.berkeley.edu/contents.html#:~:text=Automated%20Planning). The identity needs permission to list pods in that namespace (a [precondition](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/preconditions.md)).
 
 The list of pods is the *output*. The expected [effect](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/effects.md) is that Ran adds those pods to its knowledge graph. Declaring the effect also tells Ran which parser to use for the response.
 
@@ -167,25 +167,31 @@ The YAML also doubles as executable documentation. Six months after watching a d
 
 ### Using preconditions to narrow the action space
 
-The larger my collection got, the less I wanted to scroll through it every time I selected a target. Watch the action menu for the [Linux system in the recording](#an-emulation-in-practice). The selection stays the same while the menu changes.
+The more techniques I collected, the harder it got to decide what to try next.
+If you've built a harness for an LLM agent, this might sound familiar.
+The more tools you give an agent, the harder it can be to pick a useful one.
+That's why Ran also uses preconditions as filters so it can rule out irrelevant actions before the operator has to choose.
+Even the kind of the selected entity is relevant. To read a file, for instance, I need to be on a system and have permission to read that file. That's why `kind: System` and `accessLevel` are also preconditions for that action.
+
+Take another look at [the recording](#an-emulation-in-practice), this time with an eye on the armory. I've picked out a few frames so you can compare the choices I had at each point.
 
 <CampaignSteps view="actions" />
 
-Identifying the system as a pod is an *effect* of reading the environment in this example. Being a pod is a *precondition* for some of the actions that now show up.
+Between the *Identity* and *Permissions* screenshots, the service account didn't gain any permissions. Ran found out which ones it already had. One of them, `list` on `pods`, should look familiar from the *Get Pods* YAML above.
 
-I can add a new action requiring a pod without touching the code that reads the environment variables. And if Ran figures out I'm in a pod some other way, the same precondition is satisfied.
+I never had to tell Ran to offer *Get Pods* after *Check Token Permissions*. The two actions share a fact in the campaign graph. Learning about that permission is an *effect* of one action and satisfies a *precondition* of the other.
 
-An action can still fail after it passes the filter. In the recording, the missing `kubectl` binary told me nothing about the service account's permissions. Ran handles common failures like missing binaries, rejected credentials and permission errors across actions, so I don't have to describe them in every YAML file.
-
-One thing I didn't want to lose was the option to try something. At a terminal I'd probably try listing pods even if I didn't know whether I had permission. Some of Ran's [precondition checks](https://github.com/Magier/Ran/blob/02b203e7201e4dfcdc5c0607339e595924f8a063/docs/book/src/campaign/preconditions.md) leave that choice to the operator when the answer is still unknown.
+- If I add another way to discover permissions, every action that checks them can use what Ran learns.
+- If I add an action that requires a particular permission, I only have to declare that precondition. I can leave the discovery actions alone.
 
 ### Comparing notes with defenders
 
 Each action can include indicators of compromise and ways to detect it. After a micro-emulation, the red and blue teams can go through the actions together and compare what they expected to see with what showed up in the logs and alerts.
 
-In February 2025 I added an [Attack Flow export](https://github.com/Magier/Ran/commit/16bcd6a21985d409de868196d427f1be700ec43e) to the Go version of Ran. The idea was to feed the recorded sequence and its observables into defensive tooling and look for gaps in detection coverage. I didn't get very far with the gap analysis, and I haven't ported the export to Rust.
+In February 2025 I [added an export](https://github.com/Magier/Ran/commit/16bcd6a21985d409de868196d427f1be700ec43e) for [Attack Flow](https://ctid.mitre.org/projects/attack-flow/) to the Go version of Ran. The idea was to feed the recorded sequence and its observables into defensive tooling and look for gaps in detection coverage.
+I never built the gap analysis, and I haven't ported the export to Rust yet.
 
-Constanze Rödig and I gave two workshops together as part of our collaboration on her adaptive SOC project. We used Ran for the emulation and her tooling for detection. You can see what we observed with eBPF in the [KubeCon Europe 2026 tutorial we gave with Teodor Janez Podobnik](https://www.youtube.com/watch?v=VA-ne25QX9g). That work was independent of the Attack Flow export.
+Constanze Rödig and I took a more hands-on approach in two workshops on her adaptive SOC project. We ran the emulation with Ran and detected activity with her eBPF tooling, without using the Attack Flow export. You can follow both sides of the exercise in the [KubeCon Europe 2026 tutorial we gave with Teodor Janez Podobnik](https://www.youtube.com/watch?v=VA-ne25QX9g).
 
 <details>
 <summary>Why I switched to Rust</summary>
@@ -198,21 +204,35 @@ I wanted to keep the single binary, and Rust let me model those distinctions in 
 
 </details>
 
-## Separating Ran from the operator
+## Towards autonomous adversary emulation
 
-In the recording I made every decision myself. From the start, I wanted to be able to swap out the operator without rewriting my collection of Kubernetes techniques.
+I've always been drawn to the problem of making decisions under uncertainty. Ran can tell me which actions are applicable. As the operator, I still have to decide which ones are worth trying.
 
-<OperatorModel />
+I was curious whether a few simple rules could give rise to realistic adversarial behavior, much like what I'd seen in games. That's why I separated the operator from Ran's execution framework from day one. I could swap out the decision-making logic and keep the same campaign graph and armory.
 
-- **April 2024.** Ran already [tracked relationships between the entities I'd discovered](https://github.com/Magier/Ran/blob/79067bfb4ee7481c0822a96c5b9dd0e21e015b32/c2/src/services/campaign.py#L63-L85). I chose each action myself.
-- **February 2025.** I [wrote down the division of responsibilities](https://github.com/Magier/Ran/blob/b204bbaaf1c1773fbe418f07a0b1f5808767e9d1/README.md#L39-L51). I wanted to try runbooks, behavior trees, GOAP, reinforcement learning and even active inference. LLMs were already on the list. I still haven't implemented GOAP.
-- **Mid-2025.** I exposed Ran's API as tools through a Model Context Protocol (MCP) server and tried handing the decisions to an off-the-shelf agent. (At the [Cloud Native Linz meetup](https://www.youtube.com/watch?v=Bs9ndXt7DZY&t=1550s) in July, someone asked me if I was trying to automate pentesting. The recording is in German.)
+### My experiments with LLM agents and Jev
 
-  I'd given the agents a tool to ask Ran which actions were available for a particular target. They often skipped it and called tools in an order that made little sense to me. I also kept having to reconstruct the campaign state for them.
+By April 2024, Ran [tracked what I discovered](https://github.com/Magier/Ran/blob/79067bfb4ee7481c0822a96c5b9dd0e21e015b32/c2/src/services/campaign.py#L63-L85) and I made the decisions. My [February 2025 roadmap](https://github.com/Magier/Ran/blob/b204bbaaf1c1773fbe418f07a0b1f5808767e9d1/README.md#L39-L51) included behavior trees, GOAP, reinforcement learning and even active inference. LLMs were on the list too, and I tried them before GOAP.
 
-  I had better luck with a small harness that kept track of the relevant state and supplied the available actions directly. I had another talk coming up and put the experiment aside before trying it in other environments.
+In mid-2025, I exposed Ran's API through MCP. The agents I tried often skipped the tool that listed applicable actions. I had better luck with a small harness that tracked campaign state and supplied those options directly. Given how far models have come since then, it might be time to give MCP another go or try agent skills.
 
-- **2026.** I tried [Jev](https://github.com/Magier/Jev-Ran), a decision model that picks from a set of options. Jev made sensible individual choices, but it kept getting stuck in loops, repeating the same actions. I underestimated how much work would go into the harness around the model.
+In my [Cloud Native Linz talk from July 2025](https://www.youtube.com/watch?v=Bs9ndXt7DZY&t=1550s) (in German), I explain why I wanted to experiment with different operators.
+
+*Update, September 2026*
+
+I also tried [Jev](https://github.com/Magier/Jev-Ran), which its creators describe as a “System One” model. Given a set of options, Jev picks one. Quite a few of its choices made sense in isolation. However, over the course of an emulation, Jev kept getting stuck in loops, repeating the same actions. I'd underestimated how much work would go into the harness around the model.
+
+### Gradually handing over control
+
+Even when I'm running an emulation myself, I'd appreciate a few suggestions at the top of the armory. That's one reason I'm working on an operator based on [utility AI](https://tonogameconsultants.com/infinite-axis-utility-systems/), another idea I borrowed from game AI.
+
+The idea is to score each applicable action based on what Ran knows so far. Before letting the operator choose on its own, I could use those scores to rank the actions in the UI and see how often I'd actually pick its first choice.
+
+The tricky part is tuning the response curves that determine how much each factor contributes to the score. I can do that by hand, but I'd also like to experiment with reinforcement learning and let the operator learn from the outcomes of its decisions. Either way, I need scenarios I haven't already used for tuning.
+
+Ran can already save and load plans, so a runbook is an emulation that was recorded or planned by hand and gets replayed. A behavior tree, which I haven't built yet, works through a fixed set of actions and conditions and can fall back to something else, like installing kubectl when it's missing.
+
+<OperatorLoop />
 
 ## I've been overfitting
 
@@ -223,3 +243,5 @@ I've been building scenarios by hand, often borrowing ideas from the same talks 
 If I base an exercise on a public walkthrough, I also have a hard time telling whether an LLM figured it out or already knew the solution.
 
 So one of my next projects will be to build a collection of Kubernetes environments for this research. I want to see how human and automated operators approach the same objective when I change where they start or how the workloads in the cluster relate to each other.
+
+If you have a Kubernetes scenario you'd like to try with [Ran](https://github.com/Magier/Ran), I'd love to hear about it.
