@@ -19,6 +19,10 @@ const posts = defineCollection({
       dark: z.string(),
       light: z.string().optional(),
       alt: z.string(),
+      cardCrop: z.object({
+        position: z.string(),
+        zoom: z.number().min(1).default(1),
+      }).optional(),
     }).optional(),
     date: z.coerce.date(),
     draft: z.boolean().default(false),

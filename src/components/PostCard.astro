@@ -5,10 +5,17 @@ import TopicBadges from './TopicBadges.astro';
 interface Props { post: CollectionEntry<'posts'>; featured?: boolean; }
 const { post, featured = false } = Astro.props;
 const cover = post.data.cover;
+const crop = cover?.cardCrop;
 const url = `/posts/${post.id}/`;
 ---
 <article class:list={['post-card', { featured }]}>
-  {cover && <a href={url} class="cover" tabindex="-1" aria-hidden="true">
+  {cover && <a
+    href={url}
+    class:list={['cover', { cropped: crop }]}
+    style={crop && { '--position': crop.position, '--zoom': crop.zoom }}
+    tabindex="-1"
+    aria-hidden="true"
+  >
     <img class:list={{ 'cover-dark': !!cover.light }} src={cover.dark} alt="" width="1200" height="600" loading={featured ? 'eager' : 'lazy'} />
     {cover.light && <img class="cover-light" src={cover.light} alt="" width="1200" height="600" loading={featured ? 'eager' : 'lazy'} />}
   </a>}
@@ -23,6 +30,8 @@ const url = `/posts/${post.id}/`;
   .post-card { display:grid; grid-template-columns:minmax(0,1fr) 32%; align-items:center; overflow:hidden; border:1px solid var(--line); border-radius:10px 12px 8px 11px; background:var(--bg); }
   .cover { grid-column:2; grid-row:2; display:block; overflow:hidden; margin:0 16px 20px 0; }
   .cover img { display:block; width:100%; height:auto; max-height:160px; object-fit:contain; }
+  .cropped { width:calc(100% - 16px); max-width:210px; aspect-ratio:1; justify-self:center; border-radius:8px; }
+  .cropped img { height:100%; max-height:none; object-fit:cover; object-position:var(--position); transform:scale(var(--zoom)); transform-origin:var(--position); }
   .card-copy { grid-column:1; grid-row:2; min-width:0; }
   .post-card:not(:has(.cover)) .card-copy { grid-column:1 / -1; }
   .cover-light { display:none !important; }
