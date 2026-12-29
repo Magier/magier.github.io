@@ -27,7 +27,7 @@ const url = `/posts/${post.id}/`;
   </div>
 </article>
 <style>
-  .post-card { display:grid; grid-template-columns:minmax(0,1fr) 32%; align-items:center; overflow:hidden; border:1px solid var(--line); border-radius:10px 12px 8px 11px; background:var(--bg); }
+  .post-card { display:grid; grid-template-columns:minmax(0,1fr) 32%; grid-template-rows:auto 1fr; align-items:center; overflow:hidden; border:1px solid var(--line); border-radius:10px 12px 8px 11px; background:var(--bg); }
   .cover { grid-column:2; grid-row:2; display:block; overflow:hidden; margin:0 16px 20px 0; }
   .cover img { display:block; width:100%; height:auto; max-height:160px; object-fit:contain; }
   .cropped { width:calc(100% - 16px); max-width:210px; aspect-ratio:1; justify-self:center; border-radius:8px; }
