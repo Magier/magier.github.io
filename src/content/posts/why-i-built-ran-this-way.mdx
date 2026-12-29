@@ -210,6 +210,10 @@ I've always been drawn to the problem of making decisions under uncertainty. Ran
 
 I was curious whether a few simple rules could give rise to realistic adversarial behavior, much like what I'd seen in games. That's why I separated the operator from Ran's execution framework from day one. I could swap out the decision-making logic and keep the same campaign graph and armory.
 
+Ran can already save and load plans, so a runbook is an emulation that was recorded or planned by hand and gets replayed. A behavior tree, which I haven't built yet, works through a fixed set of actions and conditions and can fall back to something else, like installing kubectl when it's missing.
+
+<OperatorLoop />
+
 ### My experiments with LLM agents and Jev
 
 By April 2024, Ran [tracked what I discovered](https://github.com/Magier/Ran/blob/79067bfb4ee7481c0822a96c5b9dd0e21e015b32/c2/src/services/campaign.py#L63-L85) and I made the decisions. My [February 2025 roadmap](https://github.com/Magier/Ran/blob/b204bbaaf1c1773fbe418f07a0b1f5808767e9d1/README.md#L39-L51) included behavior trees, GOAP, reinforcement learning and even active inference. LLMs were on the list too, and I tried them before GOAP.
@@ -229,10 +233,6 @@ Even when I'm running an emulation myself, I'd appreciate a few suggestions at t
 The idea is to score each applicable action based on what Ran knows so far. Before letting the operator choose on its own, I could use those scores to rank the actions in the UI and see how often I'd actually pick its first choice.
 
 The tricky part is tuning the response curves that determine how much each factor contributes to the score. I can do that by hand, but I'd also like to experiment with reinforcement learning and let the operator learn from the outcomes of its decisions. Either way, I need scenarios I haven't already used for tuning.
-
-Ran can already save and load plans, so a runbook is an emulation that was recorded or planned by hand and gets replayed. A behavior tree, which I haven't built yet, works through a fixed set of actions and conditions and can fall back to something else, like installing kubectl when it's missing.
-
-<OperatorLoop />
 
 ## I've been overfitting
 
